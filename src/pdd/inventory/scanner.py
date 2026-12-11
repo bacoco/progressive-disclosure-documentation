@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import subprocess
+from collections.abc import Iterable
 from pathlib import Path
 
 from .classifier import classify, is_supported
@@ -23,7 +26,7 @@ EXCLUDED_DIRS = {
 def _skip(path: Path, root: Path) -> bool:
     rel = path.relative_to(root)
     return (
-        path.is_symlink()
+        any(parent.is_symlink() for parent in (path, *path.parents) if root in parent.parents)
         or rel.parts[:2] == ("docs", "pdd")
         or path.name.startswith(".env")
         or path.suffix.lower() in {".pem", ".key"}
@@ -69,12 +72,22 @@ def _authority(kind: str, generated: bool, binary_asset: bool) -> str:
     return "supporting"
 
 
+def _candidate_paths(root: Path) -> Iterable[Path]:
+    if any((folder / ".git").exists() for folder in (root, *root.parents)):
+        # Keep tracked files even if they match a later ignore rule.
+        listing = subprocess.check_output(
+            ["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]
+        )
+        return {root / os.fsdecode(name) for name in listing.split(b"\0") if name}
+    return root.rglob("*")
+
+
 def scan_repo(root: str | Path) -> Inventory:
     root_path = Path(root).resolve()
     files: list[SourceFile] = []
     unknowns: list[str] = []
-    for path in sorted(root_path.rglob("*")):
-        if not path.is_file() or _skip(path, root_path):
+    for path in sorted(_candidate_paths(root_path)):
+        if _skip(path, root_path) or not path.is_file():
             continue
         try:
             kind, relevance, generated, stale, binary = classify(path.relative_to(root_path))

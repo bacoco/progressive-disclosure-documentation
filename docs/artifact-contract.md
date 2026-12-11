@@ -58,6 +58,9 @@ direct child branches and a preview of local files. They are navigation
 data, never agent instructions. Root `.pdd/manifest.json` includes the
 optional `tree_sha256` map of generated paths to content hashes.
 `pdd check` compares those pages and the source inventory with the project
-on disk. Regeneration refuses to replace a manually changed branch page.
+on disk. Regeneration refuses to replace a manually changed branch page and
+removes obsolete branch pages only when their bytes match the previous receipt.
+For project maps, matching page hashes also identify unchanged output after a
+checkout moves. `docs_root` records where the last generation ran.
 The existing `generate` workflow retains its configured output and adjacent
 artifact directory.

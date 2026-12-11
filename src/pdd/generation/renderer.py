@@ -35,13 +35,15 @@ def generate_docs(
     manifest_path = pdd_dir / "manifest.json"
     docs.update(navigation)
     if artifact_dir is not None:
-        verify_owned_pages(out, manifest_path, docs, hash_key="generated_sha256")
+        stale = verify_owned_pages(out, manifest_path, docs, hash_key="generated_sha256", portable=True)
     else:
-        verify_owned_pages(out, manifest_path, navigation, hash_key="tree_sha256")
+        stale = verify_owned_pages(out, manifest_path, navigation, hash_key="tree_sha256")
     for name, content in docs.items():
         target = out / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+    for target in stale:
+        target.unlink(missing_ok=True)
 
     source_paths = [source.path for source in sources]
     source_map = {

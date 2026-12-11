@@ -57,6 +57,11 @@ For an existing project whose rules should remain unchanged, use
 `pdd check --repo .` reports changed sources or missing or edited maps without
 writing. Correct human rules at the source, then regenerate the map.
 
+Generate the map in each checkout so that it reflects that checkout's sources.
+If you move an existing map, include its `.pdd/manifest.json`. PDD can refresh
+copied pages whose contents still match that manifest. In Git checkouts, PDD
+scans tracked files and untracked files allowed by Git's ignore rules.
+
 Open only the relevant branch, or go straight to a known path. The original
 code, local rules, tests and documentation remain authoritative. There is no
 required filesystem layout, private Home Repo, chatbot or Graphify installation.

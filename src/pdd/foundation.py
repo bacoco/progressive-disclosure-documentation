@@ -52,7 +52,7 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     navigation, _ = tree_pages(scan_repo(root), out, None)
     verify_owned_pages(out, root / ".pdd/manifest.json",
                        ["INDEX.md", "sources.md", "architecture.md", *navigation],
-                       hash_key="generated_sha256")
+                       hash_key="generated_sha256", portable=True)
     for path, addition in pending:
         with path.open("ab") as target:
             target.write(addition)

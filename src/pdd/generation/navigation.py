@@ -107,14 +107,30 @@ def page_hashes(pages: dict[str, str]) -> dict[str, str]:
     return {name: hashlib.sha256(text.encode("utf-8")).hexdigest() for name, text in pages.items()}
 
 
-def verify_owned_pages(out: Path, manifest: Path, pages, *, hash_key: str) -> None:
+def verify_owned_pages(
+    out: Path, manifest: Path, pages, *, hash_key: str, portable: bool = False,
+) -> list[Path]:
+    if manifest.is_symlink():
+        raise ValueError(f"Linked generated path: {manifest}")
     previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
-    hashes = previous.get(hash_key, {}) if Path(previous.get("docs_root", "")).resolve() == out.resolve() else {}
-    for name in pages:
-        target = out / name
+    same_output = Path(previous.get("docs_root", "")).resolve() == out.resolve()
+    # The project receipt has its own location and stores byte hashes by relative path.
+    hashes = previous.get(hash_key, {}) if same_output or portable else {}
+    stale = []
+    for name in sorted(set(pages) | hashes.keys()):
+        relative = Path(name)
+        if relative.anchor or ".." in relative.parts or relative == Path("."):
+            raise ValueError(f"Invalid navigation path in manifest: {name}")
+        obsolete = name not in pages
+        if obsolete and (relative.parts[:1] != ("tree",) or relative.name != "INDEX.md"):
+            continue
+        target = out / relative
         if any(path.is_symlink() for path in (target, *target.parents) if out in path.parents):
             raise ValueError(f"Linked navigation path: {name}")
-        if target.exists() and (
-            not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != hashes.get(name)
-        ):
+        if not target.exists():
+            continue
+        if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != hashes.get(name):
             raise ValueError(f"Navigation page is not an unchanged generated file: {name}")
+        if obsolete:
+            stale.append(target)
+    return stale

@@ -1,3 +1,6 @@
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -63,3 +66,65 @@ def test_project_commands_leave_an_existing_human_index_untouched(tmp_path, comm
         main([command, "--repo", str(tmp_path)])
     assert index.read_text() == "# Maintained by the project owner.\n"
     assert not (tmp_path / "AGENTS.md").exists()
+
+
+def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
+    first, second = tmp_path / "origin", tmp_path / "clone"
+    first.mkdir()
+
+    def git(*args):
+        subprocess.run(["git", "-C", first, *args], check=True)
+
+    git("init", "-q")
+    (first / "README.md").write_text("# Test repo\n")
+    git("add", "README.md")
+    git("-c", "user.name=PDD test", "-c", "user.email=pdd@example.invalid",
+        "commit", "-qm", "Fixture")
+    git("clone", "-q", ".", second)
+    assert main(["map", "--repo", str(first)]) == 0
+    out = second / "docs/pdd"
+    shutil.copytree(first / "docs/pdd", out)
+    extra = second / "src" / "new_file.py"
+    extra.parent.mkdir()
+    extra.write_text("pass\n")
+
+    with pytest.raises(ValueError, match="INDEX.md"):
+        main(["map", "--repo", str(second)])
+    shutil.copytree(first / ".pdd", second / ".pdd", dirs_exist_ok=True)
+    assert main(["map", "--repo", str(second)]) == 0
+    assert main(["check", "--repo", str(second)]) == 0
+    assert "new_file.py" in (out / "tree/src/INDEX.md").read_text()
+    assert json.loads((second / ".pdd/manifest.json").read_text())["docs_root"] == str(out)
+
+    index = out / "tree/INDEX.md"
+    index.write_text("# My edited page\n")
+    with pytest.raises(ValueError, match="tree/INDEX.md"):
+        main(["map", "--repo", str(second)])
+    assert index.read_text() == "# My edited page\n"
+
+
+def test_map_removes_owned_branch_that_git_now_ignores(tmp_path):
+    subprocess.run(["git", "-C", tmp_path, "init", "-q"], check=True)
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    title = "Local heading outside Git"
+    (notes / "draft.md").write_text(f"# {title}\n")
+    assert main(["map", "--repo", str(tmp_path)]) == 0
+    out = tmp_path / "docs/pdd"
+    old_page = out / "tree/notes/INDEX.md"
+    assert title in old_page.read_text()
+    assert title in (out / "sources.md").read_text()
+
+    (tmp_path / ".gitignore").write_text("notes/\n")
+    generated = old_page.read_text()
+    old_page.write_text("# A manually edited branch note\n")
+    with pytest.raises(ValueError, match="tree/notes/INDEX.md"):
+        main(["map", "--repo", str(tmp_path)])
+    assert old_page.read_text() == "# A manually edited branch note\n"
+    old_page.write_text(generated)
+
+    assert main(["map", "--repo", str(tmp_path)]) == 0
+    assert not old_page.exists()
+    assert title not in (out / "sources.md").read_text()
+    assert (notes / "draft.md").is_file()
+    assert main(["check", "--repo", str(tmp_path)]) == 0
