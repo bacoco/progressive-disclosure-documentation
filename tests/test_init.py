@@ -88,7 +88,7 @@ def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
     extra.parent.mkdir()
     extra.write_text("pass\n")
 
-    with pytest.raises(ValueError, match="INDEX.md"):
+    with pytest.raises(ValueError, match=r"INDEX\.md\. .*manifest\.json does not list it.*run the same pdd command"):
         main(["map", "--repo", str(second)])
     shutil.copytree(first / ".pdd", second / ".pdd", dirs_exist_ok=True)
     assert main(["map", "--repo", str(second)]) == 0
@@ -98,7 +98,7 @@ def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
 
     index = out / "tree/INDEX.md"
     index.write_text("# My edited page\n")
-    with pytest.raises(ValueError, match="tree/INDEX.md"):
+    with pytest.raises(ValueError, match=r"tree/INDEX\.md\. It changed after PDD generated it"):
         main(["map", "--repo", str(second)])
     assert index.read_text() == "# My edited page\n"
 
@@ -126,5 +126,7 @@ def test_map_removes_owned_branch_that_git_now_ignores(tmp_path):
     assert main(["map", "--repo", str(tmp_path)]) == 0
     assert not old_page.exists()
     assert title not in (out / "sources.md").read_text()
+    for receipt in (tmp_path / ".pdd").glob("*.json"):
+        assert title not in receipt.read_text() and "notes/draft.md" not in receipt.read_text()
     assert (notes / "draft.md").is_file()
     assert main(["check", "--repo", str(tmp_path)]) == 0
