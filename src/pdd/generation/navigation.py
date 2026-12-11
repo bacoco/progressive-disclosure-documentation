@@ -130,7 +130,12 @@ def verify_owned_pages(
         if not target.exists():
             continue
         if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != hashes.get(name):
-            raise ValueError(f"Navigation page is not an unchanged generated file: {name}")
+            fix = (f"{manifest} does not list it, so PDD cannot tell it from a human page. Copy "
+                   f".pdd/manifest.json from the checkout that generated this map, or move {out} "
+                   f"aside, then run the same pdd command again." if name not in hashes else
+                   f"It changed after PDD generated it. Restore it or move {out} aside, "
+                   f"then run the same pdd command again.")
+            raise ValueError(f"Navigation page is not an unchanged generated file: {name}. {fix}")
         if obsolete:
             stale.append(target)
     return stale
