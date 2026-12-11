@@ -5,17 +5,24 @@ from pathlib import Path
 
 from pdd.artifacts.disclosure import build_disclosure_contract
 from pdd.artifacts.manifest import build_manifest
+from pdd.generation.navigation import page_hashes, tree_pages, verify_owned_pages
 from pdd.generation.planner import selected_sources
 from pdd.generation.templates import architecture_page, index_page, sources_page
 from pdd.inventory.models import Inventory
 
 
 def generate_docs(
-    inventory: Inventory, out_dir: str | Path, generated_at: str | None = None
+    inventory: Inventory, out_dir: str | Path, generated_at: str | None = None,
+    *, artifact_dir: str | Path | None = None,
 ) -> dict[str, object]:
     out = Path(out_dir)
+    pdd_dir = Path(artifact_dir) if artifact_dir is not None else out.parent / ".pdd"
+    for target in (out, pdd_dir, *(out / name for name in ("INDEX.md", "sources.md", "architecture.md")),
+                   *(pdd_dir / name for name in ("inventory.json", "manifest.json", "disclosure.json",
+                                                 "source-map.json", "overrides.jsonl", "stale-removals.jsonl"))):
+        if target.is_symlink():
+            raise ValueError(f"Linked generated path: {target}")
     out.mkdir(parents=True, exist_ok=True)
-    pdd_dir = out.parent / ".pdd"
     pdd_dir.mkdir(parents=True, exist_ok=True)
 
     sources = selected_sources(inventory)
@@ -24,13 +31,22 @@ def generate_docs(
         "sources.md": sources_page(sources, generated_at),
         "architecture.md": architecture_page(sources, generated_at),
     }
+    navigation, evidence = tree_pages(inventory, out, generated_at)
+    manifest_path = pdd_dir / "manifest.json"
+    docs.update(navigation)
+    if artifact_dir is not None:
+        verify_owned_pages(out, manifest_path, docs, hash_key="generated_sha256")
+    else:
+        verify_owned_pages(out, manifest_path, navigation, hash_key="tree_sha256")
     for name, content in docs.items():
-        (out / name).write_text(content, encoding="utf-8")
+        target = out / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
 
     source_paths = [source.path for source in sources]
     source_map = {
         "schema": "pdd.source_map.v1",
-        "documents": {name: source_paths for name in docs},
+        "documents": {**{name: source_paths for name in docs if name not in navigation}, **evidence},
         "sections": {
             "INDEX.md": [
                 {"section": "Source Summary", "sources": source_paths},
@@ -47,12 +63,16 @@ def generate_docs(
                     ],
                 }
             ],
+            **{name: [{"section": "Branch navigation", "sources": paths}] for name, paths in evidence.items()},
         },
     }
     manifest = build_manifest(out, docs.keys())
+    manifest["tree_sha256"] = page_hashes(navigation)
+    if artifact_dir is not None:
+        manifest["generated_sha256"] = page_hashes(docs)
     (pdd_dir / "inventory.json").write_text(json.dumps(inventory.to_dict(), indent=2), encoding="utf-8")
     (pdd_dir / "source-map.json").write_text(json.dumps(source_map, indent=2), encoding="utf-8")
-    (pdd_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (pdd_dir / "disclosure.json").write_text(
         json.dumps(build_disclosure_contract(), indent=2),
         encoding="utf-8",

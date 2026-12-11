@@ -48,6 +48,19 @@ pdd index --docs docs/pdd --out .pdd/index.sqlite
 
 ## Lifecycle
 
+For a new project, `pdd init --repo . --plan` previews the initial rule and
+map without writes. `pdd init --repo .` adds the short rule to `AGENTS.md`,
+links it from `CLAUDE.md` and creates the map. Existing rule text is preserved.
+For an existing project whose rules should remain unchanged, use
+`pdd map --repo .`. Both commands put the entry point at
+`docs/pdd/tree/INDEX.md` and provenance in the root `.pdd/`.
+`pdd check --repo .` reports changed sources or missing or edited maps without
+writing. Correct human rules at the source, then regenerate the map.
+
+Open only the relevant branch, or go straight to a known path. The original
+code, local rules, tests and documentation remain authoritative. There is no
+required filesystem layout, private Home Repo, chatbot or Graphify installation.
+
 - `inventory`: scan a repository and classify source files.
 - `generate`: create PDD documentation from an inventory (Markdown in the Open Knowledge Format —
   YAML frontmatter + cross-links).

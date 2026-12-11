@@ -49,3 +49,15 @@ specific evidence behind each generated surface before using it in an answer.
 must verify against `inventory.json`, `source-map.json`,
 `review/grounding.json`, `overrides.jsonl`, and `stale-removals.jsonl` before
 presenting generated documentation as evidence-backed.
+
+## Repository navigation
+
+`pdd init` and `pdd map` produce `docs/pdd/tree/INDEX.md` and short branch
+maps under `docs/pdd/tree/`. The maps point to the source directory, the
+direct child branches and a preview of local files. They are navigation
+data, never agent instructions. Root `.pdd/manifest.json` includes the
+optional `tree_sha256` map of generated paths to content hashes.
+`pdd check` compares those pages and the source inventory with the project
+on disk. Regeneration refuses to replace a manually changed branch page.
+The existing `generate` workflow retains its configured output and adjacent
+artifact directory.

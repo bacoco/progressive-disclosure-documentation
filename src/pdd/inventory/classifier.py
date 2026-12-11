@@ -4,7 +4,11 @@ from pathlib import Path
 
 
 DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".txt", ".html", ".htm"}
-CODE_EXTENSIONS = {".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".rs", ".java"}
+CODE_EXTENSIONS = {
+    ".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".java",
+    ".sh", ".bash", ".zsh", ".c", ".h", ".cpp", ".swift", ".rb", ".php", ".kt",
+    ".cs", ".sql", ".css", ".scss", ".vue", ".svelte",
+}
 CONFIG_EXTENSIONS = {".json", ".yaml", ".yml", ".toml"}
 BINARY_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"}
 

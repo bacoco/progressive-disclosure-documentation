@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from pdd.artifacts.receipts import write_receipt
+from pdd.foundation import check_project, initialize, map_project
 from pdd.generation.renderer import generate_docs
 from pdd.index.sqlite_fts import build_index
 from pdd.inventory.models import Inventory
@@ -26,6 +27,22 @@ def cmd_inventory(args: argparse.Namespace) -> int:
     inventory = scan_repo(args.repo)
     _write_json(args.out, inventory.to_dict())
     print(f"wrote {args.out}")
+    return 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    print(json.dumps(initialize(args.repo, plan=args.plan), indent=2))
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    result = check_project(args.repo)
+    print(json.dumps(result, indent=2))
+    return 0 if result["current"] else 1
+
+
+def cmd_map(args: argparse.Namespace) -> int:
+    print(json.dumps(map_project(args.repo), indent=2))
     return 0
 
 
@@ -53,7 +70,9 @@ def cmd_update(args: argparse.Namespace) -> int:
 def cmd_review(args: argparse.Namespace) -> int:
     inventory = _read_inventory(args.inventory)
     out = Path(args.out)
-    source_map = Path(args.docs).parent / ".pdd" / "source-map.json"
+    source_map = Path(args.inventory).with_name("source-map.json")
+    if not source_map.is_file():
+        source_map = Path(args.docs).parent / ".pdd" / "source-map.json"
     write_receipt(out, "coverage", coverage_receipt(args.docs, inventory))
     write_receipt(out, "grounding", grounding_receipt(args.docs, source_map))
     write_receipt(out, "regression", regression_receipt(args.docs))
@@ -69,6 +88,16 @@ def cmd_index(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pdd")
     sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init")
+    init.add_argument("--repo", required=True)
+    init.add_argument("--plan", action="store_true")
+    init.set_defaults(func=cmd_init)
+    check = sub.add_parser("check")
+    check.add_argument("--repo", required=True)
+    check.set_defaults(func=cmd_check)
+    map_cmd = sub.add_parser("map")
+    map_cmd.add_argument("--repo", required=True)
+    map_cmd.set_defaults(func=cmd_map)
     inv = sub.add_parser("inventory")
     inv.add_argument("--repo", required=True)
     inv.add_argument("--out", required=True)

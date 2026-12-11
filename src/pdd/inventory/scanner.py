@@ -12,6 +12,7 @@ EXCLUDED_DIRS = {
     ".pdd",
     ".pytest_cache",
     ".venv",
+    "vendor",
     "__pycache__",
     "node_modules",
     "dist",
@@ -21,7 +22,14 @@ EXCLUDED_DIRS = {
 
 def _skip(path: Path, root: Path) -> bool:
     rel = path.relative_to(root)
-    return any(part in EXCLUDED_DIRS for part in rel.parts) or not is_supported(path)
+    return (
+        path.is_symlink()
+        or rel.parts[:2] == ("docs", "pdd")
+        or path.name.startswith(".env")
+        or path.suffix.lower() in {".pem", ".key"}
+        or any(part in EXCLUDED_DIRS for part in rel.parts)
+        or not is_supported(path)
+    )
 
 
 def _sha(path: Path) -> str:
@@ -35,7 +43,9 @@ def _sha(path: Path) -> str:
 def _title(path: Path) -> str:
     if path.suffix.lower() in {".md", ".txt", ".rst"}:
         try:
-            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            with path.open(encoding="utf-8", errors="replace") as handle:
+                lines = handle.read(8192).splitlines()
+            for line in lines:
                 if line.startswith("# "):
                     return line[2:].strip()
         except OSError:
