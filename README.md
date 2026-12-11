@@ -48,6 +48,12 @@ pdd index --docs docs/pdd --out .pdd/index.sqlite
 
 ## Lifecycle
 
+Run `pdd audit --repo .` to see the map status, branch entry points, local rules,
+and direct child branches without changing the checkout. Use
+`pdd audit --repo . --branch src` to look one level deeper. Counts in `map`
+summarise the detailed differences reported by `pdd check`. Review the actual
+rules and entry points before deciding whether a branch needs its own guide.
+
 For a new project, `pdd init --repo . --plan` previews the initial rule and
 map without writes. `pdd init --repo .` adds the short rule to `AGENTS.md`,
 links it from `CLAUDE.md` and creates the map. Existing rule text is preserved.

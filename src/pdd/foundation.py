@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pdd.generation.renderer import generate_docs
 from pdd.generation.navigation import tree_pages, verify_owned_pages
+from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 
 FOUNDATION = """## Progressive disclosure (PDD)
@@ -37,13 +38,13 @@ def map_project(repo: str | Path) -> dict[str, object]:
 def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
     files = (
-        (root / "AGENTS.md", "## Progressive disclosure (PDD)", FOUNDATION),
-        (root / "CLAUDE.md", "@AGENTS.md", "@AGENTS.md\n"),
+        (root / "AGENTS.md", (b"## Progressive disclosure (PDD)", b"## Socle PDD"), FOUNDATION),
+        (root / "CLAUDE.md", (b"@AGENTS.md",), "@AGENTS.md\n"),
     )
     pending = []
-    for path, marker, rule in files:
+    for path, markers, rule in files:
         existing = path.read_bytes() if path.exists() else b""
-        if marker.encode() not in existing.splitlines():
+        if not set(markers).intersection(existing.splitlines()):
             gap = b"" if not existing or existing.endswith(b"\n\n") else b"\n" if existing.endswith(b"\n") else b"\n\n"
             pending.append((path, gap + rule.encode()))
     if plan:
@@ -59,16 +60,24 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     return map_project(root)
 
 
-def check_project(repo: str | Path) -> dict[str, object]:
+def check_project(repo: str | Path, *, inventory: Inventory | None = None) -> dict[str, object]:
     root = Path(repo).resolve()
+    for name in ("docs", "docs/pdd", ".pdd", ".pdd/inventory.json", ".pdd/manifest.json"):
+        if (root / name).is_symlink():
+            raise ValueError(f"Linked project entry: {name}")
     artifacts = root / ".pdd"
     try:
         previous = json.loads((artifacts / "inventory.json").read_text(encoding="utf-8"))
         manifest = json.loads((artifacts / "manifest.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {"current": False, "reason": "No generated repository map"}
-    former = {item["path"]: item["sha256"] for item in previous["files"] if not item["generated"]}
-    current = {item.path: item.sha256 for item in scan_repo(root).files if not item.generated}
+    if (not isinstance(previous, dict) or not isinstance(previous.get("files"), list)
+            or not isinstance(manifest, dict) or not isinstance(manifest.get("tree_sha256", {}), dict)):
+        raise ValueError("Invalid project map receipt")
+    former = {item.path: item.sha256 for item in Inventory.from_dict(previous).files if not item.generated}
+    if inventory is None:
+        inventory = scan_repo(root)
+    current = {item.path: item.sha256 for item in inventory.files if not item.generated}
     changed = sorted(name for name in former.keys() | current.keys() if former.get(name) != current.get(name))
     maps = {}
     for name in manifest.get("tree_sha256", {}):
@@ -79,5 +88,5 @@ def check_project(repo: str | Path) -> dict[str, object]:
         if file.is_file() and not file.is_symlink() and (root / "docs/pdd").resolve() in file.resolve().parents:
             maps[name] = hashlib.sha256(file.read_bytes()).hexdigest()
     changed_maps = sorted(name for name, sha in manifest.get("tree_sha256", {}).items() if maps.get(name) != sha)
-    return {"current": bool(maps) and not changed and not changed_maps,
+    return {"current": "tree/INDEX.md" in maps and not changed and not changed_maps and not inventory.unknowns,
             "changed_sources": changed, "changed_maps": changed_maps}

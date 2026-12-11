@@ -1,0 +1,9 @@
+# PDD implementation
+
+- [cli.py](cli.py) owns command arguments and exit status, [foundation.py](foundation.py) creates and checks project maps, and [audit.py](audit.py) inspects one branch without writes.
+- [inventory](inventory/AGENTS.md) discovers and classifies source files.
+- [generation](generation/AGENTS.md) produces pages and the source map.
+- [artifacts](artifacts/AGENTS.md) defines portable receipts.
+- [review](review/AGENTS.md) checks grounding. [index](index/AGENTS.md) builds the consumer index.
+
+Keep orchestration at the command boundary. Preserve the artifact contracts documented in [docs](../../docs/AGENTS.md).

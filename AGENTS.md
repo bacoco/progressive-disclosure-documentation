@@ -27,3 +27,12 @@ pdd inventory --repo examples/minimal-repo --out /tmp/pdd/inventory.json
 pdd generate --inventory /tmp/pdd/inventory.json --out /tmp/pdd/docs
 pdd review --docs /tmp/pdd/docs --inventory /tmp/pdd/inventory.json --out /tmp/pdd/review
 ```
+
+
+## Progressive disclosure (PDD)
+
+Open the generated map at [docs/pdd/tree/INDEX.md](docs/pdd/tree/INDEX.md) after
+running `pdd map` in this checkout. Use [src/pdd/AGENTS.md](src/pdd/AGENTS.md) to
+find the relevant package or command, and [tests/AGENTS.md](tests/AGENTS.md) to
+find its acceptance tests. Read the nearest branch rules before editing. Add
+rules where they apply and update branch entry points when a public path changes.

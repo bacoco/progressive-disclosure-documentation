@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from pdd.artifacts.receipts import write_receipt
+from pdd.audit import audit_project
 from pdd.foundation import check_project, initialize, map_project
 from pdd.generation.renderer import generate_docs
 from pdd.index.sqlite_fts import build_index
@@ -39,6 +41,16 @@ def cmd_check(args: argparse.Namespace) -> int:
     result = check_project(args.repo)
     print(json.dumps(result, indent=2))
     return 0 if result["current"] else 1
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    try:
+        result = audit_project(args.repo, args.branch)
+    except (OSError, ValueError) as error:
+        print(f"pdd audit: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
 
 
 def cmd_map(args: argparse.Namespace) -> int:
@@ -95,6 +107,10 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check")
     check.add_argument("--repo", required=True)
     check.set_defaults(func=cmd_check)
+    audit = sub.add_parser("audit", help="inspect PDD navigation and rules at one branch without writes")
+    audit.add_argument("--repo", required=True)
+    audit.add_argument("--branch", default=".", help="repository-relative directory")
+    audit.set_defaults(func=cmd_audit)
     map_cmd = sub.add_parser("map")
     map_cmd.add_argument("--repo", required=True)
     map_cmd.set_defaults(func=cmd_map)

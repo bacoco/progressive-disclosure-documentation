@@ -128,3 +128,13 @@ def test_map_removes_owned_branch_that_git_now_ignores(tmp_path):
     assert title not in (out / "sources.md").read_text()
     assert (notes / "draft.md").is_file()
     assert main(["check", "--repo", str(tmp_path)]) == 0
+
+
+def test_init_keeps_the_existing_pdd_rule_in_french(tmp_path):
+    rules = tmp_path / "AGENTS.md"
+    content = "## Socle PDD\n\nRègle existante.\n"
+    rules.write_text(content)
+    assert main(["init", "--repo", str(tmp_path)]) == 0
+    assert rules.read_text() == content
+    assert (tmp_path / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    assert (tmp_path / "docs/pdd/tree/INDEX.md").is_file()
