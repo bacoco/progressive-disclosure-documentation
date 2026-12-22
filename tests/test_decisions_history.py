@@ -74,6 +74,13 @@ def test_an_ambiguous_decision_already_stored_stays_readable_but_not_valid(repo)
     assert error["code"] == "ambiguous_options"
 
 
+def test_an_ambiguous_decision_without_evidence_is_not_valid_either(repo):
+    path = execute(repo, "record", decision(evidence=[]))["path"]
+    assert freshness(repo) == {"limite-essais": "valide"}
+    edit(repo, path, lambda content: [option.update(title="Limite") for option in content["options"]])
+    assert freshness(repo) == {"limite-essais": "à réexaminer"}
+
+
 @pytest.mark.parametrize("first", [True, False])
 def test_naming_ambiguous_options_does_not_revive_the_earlier_evidence(repo, first):
     ambiguous(repo)
@@ -122,6 +129,14 @@ def test_a_decision_missing_entirely_is_not_recorded_again(replaced, tmp_path):
     assert freshness(replaced) == {"a": "inconnue", "b": "inconnue"}
     assert refused(replaced, "record", decision("b"))["code"] == "missing_revision"
     assert not (replaced / "docs/decisions/b").exists()
+
+
+def test_a_decision_added_to_git_but_not_committed_is_not_recorded_again(repo):
+    path = repo / execute(repo, "record", decision())["path"]
+    git(repo, "add", ".")
+    path.unlink()
+    assert refused(repo, "record", decision())["code"] == "missing_revision"
+    assert not path.exists()
 
 
 def test_a_number_deleted_in_an_earlier_commit_is_not_reused(replaced):
