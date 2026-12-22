@@ -98,15 +98,31 @@ lowercase hexadecimal. `--repo` reports a status as JSON without writing:
 
 | Status | Meaning | Exit code |
 |---|---|---|
-| `regle_a_jour` | `AGENTS.md` contains the exact rule and `CLAUDE.md` loads it | 0 |
-| `regle_obsolete` | A PDD title is present, but the exact rule is missing or a copy differs | 1 |
-| `regle_absente` | No PDD section was found | 1 |
-| `regle_non_reliee` | The rule is present, but `CLAUDE.md` does not load it | 1 |
+| `regle_a_jour` | `AGENTS.md` readers and Claude Code each receive one exact copy | 0 |
+| `regle_obsolete` | A PDD title is present without the exact rule, or a copy differs | 1 |
+| `regle_dupliquee` | A reader receives several exact copies | 1 |
+| `regle_absente` | `AGENTS.md` has no PDD section | 1 |
+| `regle_non_reliee` | The rule is present, but the project does not load it for Claude Code | 1 |
 
-Exit code 2 means the command could not run, for example on an invalid path.
-`--install` adds the rule after existing instructions or replaces an unchanged
-earlier version. It refuses to overwrite a section edited by hand. `pdd init`
-leaves existing PDD sections alone and reports the status in its `rule` field.
+Exit code 2 means the command could not run or refused to write. `--install` adds
+the rule after existing instructions or replaces an unchanged earlier version. It
+writes only if the complete result would be `regle_a_jour`, and never overwrites a
+section edited by hand. `pdd init` leaves existing PDD sections alone and reports
+the status in its `rule` field.
+
+To check one instruction file, such as a user profile, run:
+
+```bash
+pdd rule --file AGENTS.md
+pdd rule --file CLAUDE.md --imports
+```
+
+`--imports` follows active `@path` imports as documented by Claude Code. Text in
+code or HTML comments is ignored in both forms. The JSON result has the same
+statuses, except `regle_non_reliee`, and `files` lists each file read with its
+number of `exact` and `stale` copies. Python consumers can call
+`pdd.rule_contract.check_instructions(path, imports=True)` for this result or
+`pdd.instructions.read_instructions([path], imports=True)` for the bytes read.
 
 ## Artifacts
 

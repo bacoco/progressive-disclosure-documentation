@@ -1,1 +1,2 @@
 src/pdd/resources/*.md -text
+AGENTS.md text eol=lf

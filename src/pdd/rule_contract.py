@@ -4,14 +4,17 @@ import hashlib
 import os
 import re
 import shutil
+import uuid
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from pdd.instructions import read_instructions, real
+from pdd.markdown_code import inactive_spans, is_active
 from pdd.resources import message, resource_bytes, resource_json
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
-_CODE_SPAN = re.compile(rb"(?s)```.*?```|`[^`\n]*`")
-_IMPORT = re.compile(rb"(?<![\w@])@(?:\./)?AGENTS\.md(?!\.?[\w/-])")
+CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
 def rule_bytes() -> bytes:
@@ -38,40 +41,33 @@ def appended(existing: bytes, block: bytes) -> bytes:
     return existing + (b"\n" if existing.endswith(b"\n") else b"\n\n") + block
 
 
-def _titles(content: bytes) -> list[int]:
-    title = rule_bytes().split(b"\n", 1)[0]
-    return [found.start() for found in re.finditer(rb"(?m)^" + re.escape(title) + rb"[ \t\r]*$", content)]
+def _titles(content: bytes, titles: Iterable[bytes]) -> list[int]:
+    spans = inactive_spans(content)
+    pattern = rb"(?m)^(?:" + b"|".join(map(re.escape, titles)) + rb")[ \t\r]*$"
+    return [found.start() for found in re.finditer(pattern, content) if is_active(spans, found.start())]
 
 
-def rule_state(content: bytes) -> str:
-    offsets = _titles(content)
-    if offsets:
-        current = all(content.startswith(rule_bytes(), offset) for offset in offsets)
-        return "regle_a_jour" if current else "regle_obsolete"
-    return "regle_obsolete" if set(NAVIGATION_TITLES).intersection(content.splitlines()) else "regle_absente"
+def _rule_titles(content: bytes) -> list[int]:
+    return _titles(content, [rule_bytes().split(b"\n", 1)[0]])
 
 
-def _updated(content: bytes, name: str) -> bytes:
-    rule = rule_bytes()
-    for offset in reversed(_titles(content)):
-        if content.startswith(rule, offset):
-            continue
-        for old in previous_rules():
-            end = offset + old["bytes"]
-            if hashlib.sha256(content[offset:end]).hexdigest() == old["sha256"]:
-                content = content[:offset] + rule + content[end:]
-                break
-        else:
-            raise ValueError(message("error.rule.edited", name=name))
-    return content if _titles(content) else appended(content, rule)
+def _copies(content: bytes) -> tuple[int, int]:
+    offsets = _rule_titles(content)
+    exact = sum(content.startswith(rule_bytes(), offset) for offset in offsets)
+    return exact, len(offsets) - exact
 
 
-def _read(path: Path) -> bytes:
-    return path.read_bytes() if path.exists() else b""
+def _exact(contents: Iterable[bytes]) -> int:
+    return sum(_copies(content)[0] for content in contents)
 
 
-def _reaches_claude(content: bytes) -> bool:
-    return rule_state(content) == "regle_a_jour" or bool(_IMPORT.search(_CODE_SPAN.sub(b"", content)))
+def rule_state(contents: Iterable[bytes]) -> str:
+    contents = list(contents)
+    if any(_copies(content)[1] for content in contents):
+        return "regle_obsolete"
+    if exact := _exact(contents):
+        return "regle_a_jour" if exact == 1 else "regle_dupliquee"
+    return "regle_obsolete" if any(_titles(content, NAVIGATION_TITLES) for content in contents) else "regle_absente"
 
 
 def _project(repo: str | Path) -> Path:
@@ -81,19 +77,80 @@ def _project(repo: str | Path) -> Path:
     return root
 
 
+def _agents(root: Path, contents: Mapping[Path, bytes] | None = None) -> dict[Path, bytes]:
+    return read_instructions([root / "AGENTS.md"], imports=False, contents=contents)
+
+
+def _claude(root: Path, contents: Mapping[Path, bytes] | None = None) -> dict[Path, bytes]:
+    return read_instructions([root / name for name in CLAUDE_FILES], imports=True, contents=contents)
+
+
+def _status(root: Path, contents: Mapping[Path, bytes] | None = None) -> str:
+    agents = rule_state(_agents(root, contents).values())
+    loaded = _claude(root, contents)
+    claude = rule_state(loaded.values())
+    for conflict in ("regle_obsolete", "regle_dupliquee"):
+        if conflict in (agents, claude):
+            return conflict
+    if agents == "regle_absente":
+        return agents
+    inside = rule_state(text for path, text in loaded.items() if path.is_relative_to(root))
+    return "regle_a_jour" if claude == inside == "regle_a_jour" else "regle_non_reliee"
+
+
 def check_rule(repo: str | Path) -> dict[str, object]:
-    root = _project(repo)
-    status = rule_state(_read(root / "AGENTS.md"))
-    if status == "regle_a_jour" and not _reaches_claude(_read(root / "CLAUDE.md")):
-        status = "regle_non_reliee"
-    return {"schema": "pdd.rule-check.v1", "status": status, **_identity()}
+    return {"schema": "pdd.rule-check.v1", "status": _status(_project(repo)), **_identity()}
+
+
+def check_instructions(file: str | Path, *, imports: bool) -> dict[str, object]:
+    contents = read_instructions([Path(file)], imports=imports)
+    if not contents:
+        raise FileNotFoundError(file)
+    copies = {path: _copies(text) for path, text in contents.items()}
+    return {"schema": "pdd.rule-file.v1", "status": rule_state(contents.values()), **_identity(),
+            "files": [{"path": str(path), "exact": exact, "stale": stale} for path, (exact, stale) in copies.items()]}
+
+
+def has_conflict(root: Path) -> bool:
+    return any(_exact(loaded.values()) > 1 or any(_copies(text)[1] for text in loaded.values())
+               for loaded in (_agents(root), _claude(root)))
+
+
+def with_rule(content: bytes) -> bytes:
+    updated = appended(content, rule_bytes())
+    return content if _exact([content]) or not _exact([updated]) else updated
+
+
+def with_import(root: Path, contents: Mapping[Path, bytes]) -> bytes | None:
+    agents, claude = real(root / "AGENTS.md"), real(root / "CLAUDE.md")
+    loaded = _claude(root, contents)
+    if agents in loaded or _exact(loaded.values()):
+        return None
+    updated = appended(loaded.get(claude, b""), CLAUDE_IMPORT)
+    return updated if agents in _claude(root, {**contents, claude: updated}) else None
+
+
+def _current(content: bytes, name: str) -> bytes:
+    rule = rule_bytes()
+    for offset in reversed(_rule_titles(content)):
+        if content.startswith(rule, offset):
+            continue
+        for old in previous_rules():
+            end = offset + old["bytes"]
+            if hashlib.sha256(content[offset:end]).hexdigest() == old["sha256"]:
+                content = content[:offset] + rule + content[end:]
+                break
+        else:
+            raise ValueError(message("error.rule.edited", name=name))
+    return content
 
 
 def _replace(path: Path, content: bytes) -> None:
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    handle = temporary.open("xb")
     try:
-        with temporary.open("xb") as target:
-            target.write(content)
+        with handle:
+            handle.write(content)
         if path.exists():
             shutil.copymode(path, temporary)
         os.replace(temporary, path)
@@ -103,18 +160,22 @@ def _replace(path: Path, content: bytes) -> None:
 
 def install_rule(repo: str | Path) -> dict[str, object]:
     root = _project(repo)
-    agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
-    pending = []
-    content = _read(agents)
-    updated = _updated(content, agents.name)
-    if updated != content:
-        pending.append((agents, updated))
-    linked = _read(claude)
-    if not _reaches_claude(linked):
-        pending.append((claude, appended(linked, CLAUDE_IMPORT)))
-    for path, _ in pending:
-        if path.is_symlink():
-            raise ValueError(message("error.rule.linked", name=path.name))
-    for path, data in pending:
-        _replace(path, data)
-    return {**check_rule(root), "changed": [path.name for path, _ in pending]}
+    names = {}
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        names.setdefault(real(root / name), name)
+    before = {path: path.read_bytes() if path.exists() else b"" for path in names}
+    after = {path: _current(before[path], name) for path, name in names.items()}
+    agents = real(root / "AGENTS.md")
+    after[agents] = with_rule(after[agents])
+    if (linked := with_import(root, after)) is not None:
+        after[real(root / "CLAUDE.md")] = linked
+    changed = [path for path in names if after[path] != before[path]]
+    for path in changed:
+        if (root / names[path]).is_symlink():
+            raise ValueError(message("error.rule.linked", name=names[path]))
+    status = _status(root, after)
+    if status != "regle_a_jour":
+        raise ValueError(message("error.rule.conflict", status=status))
+    for path in changed:
+        _replace(path, after[path])
+    return {**check_rule(root), "changed": [names[path] for path in changed]}

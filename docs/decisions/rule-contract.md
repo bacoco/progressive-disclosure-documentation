@@ -1,27 +1,30 @@
 # One verifiable project rule
 
-Issue [#7](https://github.com/bacoco/progressive-disclosure-documentation/issues/7).
-Base commit `4f3af2a8`. Written on 2026-12-22 during the bootstrap phase, before
+Issue [#7](https://github.com/bacoco/progressive-disclosure-documentation/issues/7),
+base commit `4f3af2a8`. Written on 2026-12-22 during the bootstrap phase, before
 the decision journal existed. No write-tracking receipt is claimed for this work.
+
+The first candidate, `ae844dd`, was refused by two independent reviews. The
+sections marked "revised" record what they found and what changed.
 
 ## Before and after
 
 Before, `pdd init` looked for the title `## Progressive disclosure (PDD)` or
-`## Socle PDD` and treated the project as up to date when it found one. The text
-under the title was never read, so obsolete guidance passed. No command printed
-or identified the rule.
+`## Socle PDD` and added nothing when it found one. It did not read the text under
+the title. `pdd check` compared the project map with its sources and said nothing
+about the rule. It still does: an obsolete rule can coexist with a current map.
 
 After, the package holds one UTF-8 file, `src/pdd/resources/rule.md`. `pdd rule`
-prints its bytes, `--sha256` identifies them and `--repo` compares a project with
-them. A title alone no longer counts.
+prints its bytes, `--sha256` identifies them, `--repo` compares a project with them
+and `--file` compares one instruction file. A title alone no longer counts.
 
 ## Decisions
 
 ### Source of the text
 
-The French text is the approved rule. Only its form changed: quotation markers
-were removed and the bold first line became a level-two heading, because the text
-is installed as a section of `AGENTS.md`. A translation was rejected, since two
+The French text is the supplied rule. Only its form changed: quotation markers were
+removed and the bold first line became a level-two heading, because the text is
+installed as a section of `AGENTS.md`. A translation was rejected, since two
 language versions would give two digests and two possible readings.
 
 ### Digest over exact bytes
@@ -29,43 +32,129 @@ language versions would give two digests and two possible readings.
 The digest covers the file as stored, including its single final line feed, so
 `pdd rule | shasum -a 256` gives the same value as `pdd rule --sha256`. Hashing a
 normalised text was rejected because every consumer would need the same
-normalisation. `.gitattributes` disables line-ending conversion for this file. A
-project whose `AGENTS.md` was converted to CRLF is reported as obsolete.
+normalisation. `.gitattributes` disables line-ending conversion for this file. An
+installed copy converted to CRLF or without its final line feed is obsolete, and
+installation refuses it like any other edited copy. Repairing these two forms
+automatically was rejected: the bytes do not show whether a tool or a person made
+the change.
 
 ### Recognising the installed rule
 
-The installed section is compared byte for byte. HTML markers around the section
-were rejected: they can stay in place while the content drifts, which repeats the
-original fault. A version number written in the text was rejected for the same
+The installed section is compared byte for byte, one file at a time. Joining files
+before comparing them was rejected because the separator can supply a missing final
+line feed. HTML markers around the section were rejected: they can stay in place
+while the content drifts. A version number in the text was rejected for the same
 reason.
+
+### Active text (revised)
+
+The first candidate recognised only code between backticks. An import or the whole
+rule inside a `~~~` block or an HTML comment was accepted although Claude Code
+documents that it skips code and removes block comments.
+
+One reader, `pdd.markdown_code`, now decides which text is active. The rule check,
+the installation, `init` and `--file` all use it. It follows the CommonMark block
+rules for lists, quotations, fences, indented code and comments. Three other
+solutions were considered:
+
+- A few regular expressions. A comparison with an independent parser on random
+  documents found imports wrongly accepted in about 2% of them, mainly around lists
+  and quotations. Some repeated backticks also took 28 seconds.
+- A Markdown dependency. The package has none and must run directly from its wheel.
+- Treating everything after an unusual block as inactive. Ordinary files with code
+  in lists would have been refused.
+
+Unclosed inline comments are treated as inactive up to the end of the paragraph.
+This is stricter than CommonMark and cannot turn a missing rule into a valid one.
+
+### Imports (revised)
+
+Imports follow the documentation of Claude Code consulted on 2026-12-22: paths are
+relative to the importing file, end at the first space unless it is escaped, may
+start with `~`, and are followed for four hops. Each file is read once, nearest hop
+first. `Lire @AGENTS.md.` names a file ending with a dot, so it is not accepted as
+an import of `AGENTS.md`. The documentation does not cover that sentence. Treating
+it as missing leads to an added import, while treating it as present could hide a
+rule that is not loaded.
+
+For a project, Claude Code files are `CLAUDE.md`, `.claude/CLAUDE.md` and
+`CLAUDE.local.md`. Recent versions can read `AGENTS.md` without `CLAUDE.md`, but
+this depends on the version and settings, so the project check still asks for the
+link. A rule reached only through a file outside the project is not proven, because
+such imports need an approval that PDD cannot see.
+
+### Reader for one file (revised)
+
+`pdd rule --file PATH` checks one file, and `--imports` also follows its imports.
+Profiles outside a project need this entry. A second import reader in a consumer
+was rejected because the two had already given opposite results on the same file.
+
+### One copy per reader and order of statuses (revised)
+
+`AGENTS.md` readers and Claude Code are assessed separately. Each must receive
+exactly one exact copy. A copy in both files is therefore valid when neither
+imports the other. The first matching status is reported:
+
+1. `regle_obsolete`, because an edited or older copy contradicts the current one.
+   An import must not hide it.
+2. `regle_dupliquee`, because two copies can drift apart later.
+3. `regle_absente` in `AGENTS.md`.
+4. `regle_non_reliee`, when only Claude Code lacks the rule.
+5. `regle_a_jour`.
+
+### Installation decided before writing (revised)
+
+The first candidate corrected each file separately. It could add an import beside
+an edited copy and then report success. Installation now computes the content of
+both files, evaluates the complete result and writes only if it would be
+`regle_a_jour`. Otherwise it refuses and leaves both files unchanged. Removing
+duplicates automatically was rejected because PDD cannot know which copy a person
+wants to keep.
 
 ### Replacing an older rule
 
 `rule.json` lists the size and digest of earlier published rules. Installation
 replaces a section only when its bytes match one of them. Any other section with
-the same title is treated as edited by a person: the command refuses and writes
-nothing. Replacing everything up to the next heading was rejected because it can
-delete personal notes. Version 1.0.0 has no predecessor, so this path is tested
-with a fictional earlier version.
+the same title is treated as edited by a person. Replacing everything up to the
+next heading was rejected because it can delete personal notes. Version 1.0.0 has
+no predecessor, so this path is tested only with a fictional earlier version.
 
 When the text changes, add the previous size and digest to `rule.json`, raise
 `version` and update the digest in the test. If the title changes too, the lookup
 must also learn the former title.
 
-### Explicit migration
+### Explicit migration (revised)
 
 `pdd init` adds the rule to a project that has no PDD section. When an older
-section exists, `init` leaves the file unchanged, as it did before, and reports
+navigation section exists, `init` leaves that file unchanged and reports
 `regle_obsolete`. `pdd rule --repo . --install` performs the migration. Migrating
 from `init` was rejected because existing scripts call it on projects whose
-instructions belong to someone else. The older navigation section stays: it
-explains the project map and does not contradict the rule.
+instructions belong to someone else.
 
-### Claude Code
+The first candidate added the navigation section to a file containing an edited
+rule. `init` now writes no instruction when a copy is edited or duplicated. It
+still creates the map and reports the status. It also adds nothing that an unclosed
+block would hide.
 
-Claude Code reads `CLAUDE.md`. A correct `AGENTS.md` that `CLAUDE.md` does not
-import is reported as `regle_non_reliee` instead of being accepted. Mentions of
-`@AGENTS.md` inside code spans do not count as imports.
+### Temporary files (revised)
+
+The first candidate used a predictable temporary name and removed that file even
+when it had not created it. The name is now random and only a file created by the
+current call is removed.
+
+### Repository documentation outside the package (revised)
+
+`readme` in `pyproject.toml` copied the whole README into the package metadata. Its
+only consumers are package indexes and tools that display package metadata. This
+project documents installation from its repository, and no code reads that field.
+The README remains on GitHub and in the source archive. The wheel keeps a one-line
+summary. Rule, help, project check and audit do not depend on this metadata. If
+the package is published on an index, prepare that page as a separate publication.
+
+### Package version (revised)
+
+The version is now 0.2.0. With 0.1.0, installing the new wheel over the old one
+changed nothing, so `pdd rule` stayed absent. This is not a release.
 
 ### Text outside the source
 
@@ -73,18 +162,28 @@ The navigation section moved from `foundation.py` to `navigation.md` with the sa
 bytes. Help and error texts of the new command are in `messages.json`. Texts of
 the older commands stay where they were, for a separate migration.
 
+### Rule in this repository (revised)
+
+This repository now carries the rule in its own `AGENTS.md`, installed with the
+command. That tells contributors what to follow. It does not make older files
+compliant.
+
 ## Limits
 
-- The check covers the root `AGENTS.md` and `CLAUDE.md`. It does not detect a
-  contradictory instruction elsewhere, nor prove that a session loaded the rule.
-- The previous comments in untouched source files remain. This repository is not
-  declared compliant with the rule it publishes.
+- The check does not detect a sentence that contradicts the rule, even in the same
+  file. It does not prove that a session loaded the rule.
+- `CLAUDE.md` files above the project, user settings that exclude files, and
+  `.claude/rules` are not read.
+- Comments in untouched source files remain. This repository is not declared
+  compliant with the rule it publishes.
 - Installation replaces each file atomically, but not the two files together. A
   second run completes an interrupted one.
+- The digest has not been verified on a second host by this work. GitHub Actions
+  was disabled on this repository on 2026-12-22.
 
 ## Evidence
 
-`tests/test_rule_contract.py` covers the bytes, the digest, a new project, an
-upgrade, repeated runs, drift, edited sections, links and invalid paths. Results
-for the exact commit, including installed packages and a second host, are in the
-pull request.
+`tests/test_rule_contract.py` covers bytes, digest, new project, upgrade, repeated
+runs, drift, links and invalid paths. `tests/test_instructions.py` covers active
+text, imports, conflicts, refusals without writes and temporary files. Results for
+the exact commit and for installed packages are in the pull request.
