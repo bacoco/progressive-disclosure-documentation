@@ -15,7 +15,7 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import message
 from pdd.review import coverage_receipt, grounding_receipt, regression_receipt
-from pdd.rule_contract import check_rule, install_rule, rule_bytes, rule_contract
+from pdd.rule_contract import check_instructions, check_rule, install_rule, rule_bytes, rule_contract
 
 
 def _write_json(path: str | Path, payload: dict[str, object]) -> None:
@@ -57,11 +57,15 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
 
 def cmd_rule(args: argparse.Namespace) -> int:
-    if (args.install and not args.repo) or (args.repo and args.sha256):
+    checked = args.repo or args.file
+    if (args.install and not args.repo) or (args.imports and not args.file) or (checked and args.sha256):
         args.usage_error(message("error.rule.options"))
-    if args.repo:
+    if checked:
         try:
-            result = install_rule(args.repo) if args.install else check_rule(args.repo)
+            if args.file:
+                result = check_instructions(args.file, imports=args.imports)
+            else:
+                result = install_rule(args.repo) if args.install else check_rule(args.repo)
         except (OSError, ValueError) as error:
             print(f"pdd rule: {error}", file=sys.stderr)
             return 2
@@ -154,7 +158,10 @@ def build_parser() -> argparse.ArgumentParser:
     output = rule.add_mutually_exclusive_group()
     output.add_argument("--sha256", action="store_true", help=message("help.rule.sha256"))
     output.add_argument("--json", action="store_true", help=message("help.rule.json"))
-    rule.add_argument("--repo", help=message("help.rule.repo"))
+    target = rule.add_mutually_exclusive_group()
+    target.add_argument("--repo", help=message("help.rule.repo"))
+    target.add_argument("--file", help=message("help.rule.file"))
+    rule.add_argument("--imports", action="store_true", help=message("help.rule.imports"))
     rule.add_argument("--install", action="store_true", help=message("help.rule.install"))
     rule.set_defaults(func=cmd_rule, usage_error=rule.error)
     decision = sub.add_parser("decision", help=message("help.decision"))

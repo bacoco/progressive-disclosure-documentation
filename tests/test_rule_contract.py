@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+from importlib.metadata import metadata
 
 import pytest
 
@@ -29,6 +30,11 @@ def install(repo, capsys):
 
 def tree(root):
     return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def test_the_package_does_not_embed_the_repository_documentation():
+    described = metadata("pdd")
+    assert "Description" not in described and not (described.get_payload() or "").strip()
 
 
 def test_text_digest_and_json_describe_the_same_exact_bytes():

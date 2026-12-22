@@ -10,7 +10,7 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    CLAUDE_IMPORT, NAVIGATION_TITLES, appended, check_rule, rule_bytes, rule_state,
+    NAVIGATION_TITLES, appended, check_rule, has_conflict, rule_state, with_import, with_rule,
 )
 
 
@@ -33,17 +33,19 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
     pending = []
     agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
-    existing = agents.read_bytes() if agents.exists() else b""
-    content = existing
-    if not set(NAVIGATION_TITLES).intersection(existing.splitlines()):
-        content = appended(content, resource_bytes("navigation.md"))
-    if rule_state(existing) == "regle_absente":
-        content = appended(content, rule_bytes())
-    if content != existing:
-        pending.append((agents, content[len(existing):]))
-    existing = claude.read_bytes() if claude.exists() else b""
-    if CLAUDE_IMPORT.strip() not in existing.splitlines():
-        pending.append((claude, appended(existing, CLAUDE_IMPORT)[len(existing):]))
+    if not has_conflict(root):
+        existing = agents.read_bytes() if agents.exists() else b""
+        content = existing
+        if not set(NAVIGATION_TITLES).intersection(existing.splitlines()):
+            content = appended(content, resource_bytes("navigation.md"))
+        if rule_state([existing]) == "regle_absente":
+            content = with_rule(content)
+        if content != existing:
+            pending.append((agents, content[len(existing):]))
+        linked = with_import(root, {agents: content})
+        if linked is not None:
+            existing = claude.read_bytes() if claude.exists() else b""
+            pending.append((claude, linked[len(existing):]))
     if plan:
         return {"append": [path.name for path, _ in pending], "output": "docs/pdd", "writes": False,
                 "rule": check_rule(root)["status"]}

@@ -7,9 +7,11 @@
 - `pdd index` now includes pages in subdirectories. It previously skipped the branch maps
   listed in the manifest.
 - Added `pdd rule` to print, identify, verify and install one project rule. A project
-  whose PDD title hides an older text is now reported as `regle_obsolete`.
+  whose PDD title hides an older text is now reported as `regle_obsolete`. `--file` checks one
+  instruction file, with or without its active imports.
 - `pdd init` adds this rule to projects without a PDD section and reports its status in
   a new `rule` field. Existing PDD sections are left unchanged.
+- The package version is 0.2.0, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new
