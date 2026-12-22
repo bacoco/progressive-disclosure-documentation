@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pdd.artifacts.receipts import write_receipt
 from pdd.audit import audit_project
+from pdd.decisions import DecisionError, execute, operations
 from pdd.foundation import check_project, initialize, map_project
 from pdd.generation.renderer import generate_docs
 from pdd.index.sqlite_fts import build_index
@@ -77,6 +78,20 @@ def cmd_rule(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_decision(args: argparse.Namespace) -> int:
+    try:
+        source = sys.stdin.buffer.read() if args.arguments == "-" else args.arguments
+        try:
+            arguments = json.loads(source)
+        except (ValueError, RecursionError):
+            raise DecisionError("invalid_json") from None
+        print(json.dumps(execute(args.repo, args.operation, arguments), indent=2))
+        return 0
+    except DecisionError as error:
+        print(json.dumps(error.payload(), indent=2))
+        return 1
+
+
 def cmd_map(args: argparse.Namespace) -> int:
     print(json.dumps(map_project(args.repo), indent=2))
     return 0
@@ -142,6 +157,11 @@ def build_parser() -> argparse.ArgumentParser:
     rule.add_argument("--repo", help=message("help.rule.repo"))
     rule.add_argument("--install", action="store_true", help=message("help.rule.install"))
     rule.set_defaults(func=cmd_rule, usage_error=rule.error)
+    decision = sub.add_parser("decision", help=message("help.decision"))
+    decision.add_argument("operation", choices=list(operations()), help=message("help.decision.operation"))
+    decision.add_argument("arguments", nargs="?", default="{}", help=message("help.decision.arguments"))
+    decision.add_argument("--repo", required=True, help=message("help.decision.repo"))
+    decision.set_defaults(func=cmd_decision)
     map_cmd = sub.add_parser("map")
     map_cmd.add_argument("--repo", required=True)
     map_cmd.set_defaults(func=cmd_map)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added `pdd decision` and the optional `pdd-mcp` stdio server to record, revise, link and
+  query project decisions through the same JSON contract.
+- `pdd index` now includes pages in subdirectories. It previously skipped the branch maps
+  listed in the manifest.
 - Added `pdd rule` to print, identify, verify and install one project rule. A project
   whose PDD title hides an older text is now reported as `regle_obsolete`.
 - `pdd init` adds this rule to projects without a PDD section and reports its status in

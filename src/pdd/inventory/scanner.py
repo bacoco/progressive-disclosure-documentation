@@ -6,6 +6,8 @@ import subprocess
 from collections.abc import Iterable
 from pathlib import Path
 
+from pdd.secret_guard import is_secret_path
+
 from .classifier import classify, is_supported
 from .models import Inventory, SourceFile
 
@@ -28,8 +30,7 @@ def _skip(path: Path, root: Path) -> bool:
     return (
         any(parent.is_symlink() for parent in (path, *path.parents) if root in parent.parents)
         or rel.parts[:2] == ("docs", "pdd")
-        or path.name.startswith(".env")
-        or path.suffix.lower() in {".pem", ".key"}
+        or is_secret_path(path)
         or any(part in EXCLUDED_DIRS for part in rel.parts)
         or not is_supported(path)
     )

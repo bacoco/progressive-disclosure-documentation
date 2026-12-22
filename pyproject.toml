@@ -17,9 +17,11 @@ test = ["pytest>=8"]
 
 [project.scripts]
 pdd = "pdd.cli:main"
+pdd-mcp = "pdd_mcp.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 "pdd.resources" = ["*.md", "*.json"]
+pdd_mcp = ["*.json"]

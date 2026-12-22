@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+from pdd.decision_store import (
+    JOURNAL, DecisionError, base_commit, exists, fingerprint, identifiers, load, project_root,
+    publish, require_versionable,
+)
+from pdd.decision_views import get_decision, list_decisions, premises_digest, search_decisions
+from pdd.resources import resource_json
+from pdd.schema_check import inline, violation
+from pdd.secret_guard import secret_in
+
+_LISTS = ("constraints", "supersedes", "sources", "tests", "evidence")
+
+
+def operations() -> dict[str, dict]:
+    contract = resource_json("decisions.json")
+    return inline(contract["operations"], contract["$defs"])
+
+
+def _merged(root: Path, content: dict, changes: dict) -> dict:
+    captured = {**changes}
+    for kind in ("sources", "tests"):
+        if kind in changes:
+            captured[kind] = [{"path": path, "sha256": fingerprint(root, path)}
+                              for path in dict.fromkeys(changes[kind])]
+    merged = {**content, **captured}
+    if "evidence" in changes:
+        digest = premises_digest(merged)
+        merged["evidence"] = [{**item, "premises_sha256": digest} for item in changes["evidence"]]
+    return merged
+
+
+def _require_complete(content: dict) -> None:
+    chosen = sum(option["chosen"] for option in content["options"])
+    if (chosen > 1 or (content["state"] == "accepted" and chosen != 1)
+            or (len(content["options"]) == 1 and "sole_constraint" not in content)):
+        raise DecisionError("incomplete_decision")
+
+
+def _require_replaceable(root: Path, identifier: str, replaced: list[str]) -> None:
+    pending, seen = list(replaced), set()
+    while pending:
+        current = pending.pop()
+        if current == identifier:
+            raise DecisionError("circular_replacement")
+        if current not in seen:
+            seen.add(current)
+            pending += load(root, current)[-1]["content"]["supersedes"]
+
+
+def _write(root: Path, arguments: dict, content: dict, version: int) -> dict[str, object]:
+    identifier = arguments["id"]
+    _require_complete(content)
+    require_versionable(root, [f"{JOURNAL}/{identifier}/{version:04d}.json",
+                               *(item["path"] for item in content["sources"] + content["tests"])])
+    path = publish(root, {
+        "schema": "pdd.decision.v1", "id": identifier, "version": version,
+        "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "base_commit": base_commit(root), "author": arguments["author"],
+        "reason": arguments.get("reason"), "content": content,
+    })
+    return {"id": identifier, "version": version, "path": path,
+            "freshness": get_decision(root, {"id": identifier})["freshness"]}
+
+
+def _record(root: Path, arguments: dict) -> dict[str, object]:
+    identifier = arguments["id"]
+    if exists(root, identifier):
+        raise DecisionError("already_exists")
+    content = {key: value for key, value in arguments.items() if key not in ("id", "author")}
+    _require_replaceable(root, identifier, content.get("supersedes", []))
+    empty = {**{name: [] for name in _LISTS}, "links": []}
+    try:
+        return _write(root, arguments, _merged(root, empty, content), 1)
+    except FileExistsError:
+        raise DecisionError("already_exists") from None
+
+
+def _next(root: Path, arguments: dict, change) -> dict[str, object]:
+    expected = arguments["expected_version"]
+    revisions = load(root, arguments["id"])
+    if len(revisions) != expected:
+        raise DecisionError("version_conflict", expected=expected, current=len(revisions))
+    content = change(revisions[-1]["content"])
+    try:
+        return _write(root, arguments, content, expected + 1)
+    except FileExistsError:
+        current = len(load(root, arguments["id"]))
+        raise DecisionError("version_conflict", expected=expected, current=current) from None
+
+
+def _revise(root: Path, arguments: dict) -> dict[str, object]:
+    changes = arguments["changes"]
+    _require_replaceable(root, arguments["id"], changes.get("supersedes", []))
+    return _next(root, arguments, lambda content: _merged(root, content, changes))
+
+
+def _link(root: Path, arguments: dict) -> dict[str, object]:
+    relation, target = arguments["relation"], arguments["target"]
+    kind = {"source": "sources", "test": "tests"}.get(relation)
+    if relation == "decision" and target not in identifiers(root):
+        raise DecisionError("not_found")
+
+    def change(content: dict) -> dict:
+        if kind is None:
+            return {**content, "links": [*content["links"], {"relation": relation, "target": target}]}
+        kept = [item for item in content[kind] if item["path"] != target]
+        return {**content, kind: [*kept, {"path": target, "sha256": fingerprint(root, target)}]}
+
+    return _next(root, arguments, change)
+
+
+_HANDLERS = {"record": _record, "revise": _revise, "link": _link, "get": get_decision,
+             "list": list_decisions, "search": search_decisions}
+
+
+def execute(repo: str | Path, operation: str, arguments: object) -> dict[str, object]:
+    contract = operations().get(operation)
+    if contract is None:
+        raise DecisionError("unknown_operation")
+    if found := violation(arguments, contract["inputSchema"]):
+        raise DecisionError("invalid_arguments", **found)
+    if not contract["read_only"] and (found := secret_in(arguments)):
+        raise DecisionError("secret_detected", **found)
+    try:
+        return _HANDLERS[operation](project_root(repo), arguments)
+    except OSError as error:
+        raise DecisionError("io_error", reason=error.strerror) from error

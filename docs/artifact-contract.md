@@ -64,3 +64,10 @@ For project maps, matching page hashes also identify unchanged output after a
 checkout moves. `docs_root` records where the last generation ran.
 The existing `generate` workflow retains its configured output and adjacent
 artifact directory.
+
+## Decision records
+
+[The decision journal](decision-journal.md) lives in `docs/decisions`, outside
+`.pdd/`. Its records are versioned sources, while `.pdd/` remains generated.
+`index.sqlite` stores pages from subdirectories with their relative path, such as
+`tree/src/INDEX.md`. Paths of top-level pages are unchanged.

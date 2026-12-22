@@ -78,7 +78,8 @@ required filesystem layout, private Home Repo, chatbot or Graphify installation.
 - `convert`: convert existing docs into PDD-shaped documentation.
 - `update`: regenerate only the PDD surfaces from current evidence.
 - `review`: produce coverage, grounding, and regression receipts.
-- `index`: build a local SQLite FTS index for consumers such as chat apps.
+- `index`: build a local SQLite FTS index for consumers such as chat apps. It includes Markdown
+  pages in subdirectories, identified by their path relative to `--docs`.
 
 ## Project Rule
 
@@ -107,6 +108,22 @@ Exit code 2 means the command could not run, for example on an invalid path.
 `--install` adds the rule after existing instructions or replaces an unchanged
 earlier version. It refuses to overwrite a section edited by hand. `pdd init`
 leaves existing PDD sections alone and reports the status in its `rule` field.
+
+## Decision Journal
+
+`pdd decision` keeps human and AI decisions in versioned files under
+`docs/decisions`. It takes one JSON object and returns one JSON object:
+
+```bash
+pdd decision record - --repo . < decision.json
+pdd decision get '{"id": "retry-limit"}' --repo .
+pdd decision search '{"query": "retry"}' --repo .
+pdd decision list --repo .
+```
+
+`pdd-mcp --repo .` offers the same operations over stdio to MCP clients. It is a
+separate process and optional: the command and the files work without it. See
+[the journal contract](docs/decision-journal.md).
 
 ## Artifacts
 

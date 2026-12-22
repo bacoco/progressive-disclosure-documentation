@@ -1,0 +1,14 @@
+{
+  "modern": ["2026-07-28"],
+  "legacy": ["2025-11-25", "2025-06-18", "2024-11-05"],
+  "cache_ms": 3600000,
+  "help": "root of the project or Git worktree served by this process",
+  "instructions": "Reads and records decisions of one project. Freshness is computed from current files at each call. Without this server, use pdd decision with the same arguments or read docs/decisions directly.",
+  "errors": {
+    "-32700": "Parse error",
+    "-32600": "Invalid Request",
+    "-32601": "Method not found",
+    "-32602": "Invalid params",
+    "-32022": "Unsupported protocol version"
+  }
+}

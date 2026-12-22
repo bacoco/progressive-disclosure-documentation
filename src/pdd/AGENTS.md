@@ -2,6 +2,7 @@
 
 - [cli.py](cli.py) owns command arguments and exit status, [foundation.py](foundation.py) creates and checks project maps, and [audit.py](audit.py) inspects one branch without writes.
 - [rule_contract.py](rule_contract.py) identifies, checks and installs the rule stored in [resources](resources/rule.md). Read [the decisions](../../docs/decisions/rule-contract.md) before changing its text or version.
+- [decisions.py](decisions.py) executes journal operations, [decision_store.py](decision_store.py) owns paths and files, and [decision_views.py](decision_views.py) computes freshness and search. Their schemas are in [decisions.json](resources/decisions.json). Read [the contract](../../docs/decision-journal.md) first.
 - [inventory](inventory/AGENTS.md) discovers and classifies source files.
 - [generation](generation/AGENTS.md) produces pages and the source map.
 - [artifacts](artifacts/AGENTS.md) defines portable receipts.
