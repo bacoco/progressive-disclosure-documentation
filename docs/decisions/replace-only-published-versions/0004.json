@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "replace-only-published-versions",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:38:43+00:00",
+  "base_commit": "e3cfbc1d53066825e822c14aaa176857f230141a",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The sources changed only to keep former instruction files. This decision was read again with them and still holds.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "41a165e622346689c574a6dd21c80421231a9fc732d008b54b7ce21169c4dad3"
+      },
+      {
+        "path": "src/pdd/resources/rule.json",
+        "sha256": "3eeeebd06065cd705f9f555ce956fadb4d3b80c56b68817bed4f22dc2dfad61a"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "18668acfaecccde225f8d4ae6b4687c03aa04e8a110c19d47d329f51cca5bd12"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Replace an older rule only when its bytes match a published version",
+    "problem": "A person may have edited the installed rule.",
+    "options": [
+      {
+        "title": "Compare with the size and digest of each published version",
+        "chosen": true,
+        "reason": "Only text that PDD supplied is replaced."
+      },
+      {
+        "title": "Replace everything up to the next heading",
+        "chosen": false,
+        "reason": "It can delete personal notes."
+      },
+      {
+        "title": "Never replace",
+        "chosen": false,
+        "reason": "Every later version would need manual work in every project."
+      }
+    ],
+    "before": "No replacement existed.",
+    "after_expected": "An unchanged version is replaced and an edited one is refused.",
+    "after_observed": "A fictional earlier version was replaced when intact and refused when edited.",
+    "consequences": "Version 1.0.0 has no predecessor, so this path is tested only with fictional text."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "former-instructions-are-kept",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:38:34+00:00",
+  "base_commit": "e3cfbc1d53066825e822c14aaa176857f230141a",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "f7539a2a2a38807dc97a5edcb044ed37c046fc8132e81a55369ccab2b46a9ff5"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "41a165e622346689c574a6dd21c80421231a9fc732d008b54b7ce21169c4dad3"
+      },
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "224b006765266ce4ca4a7cac5bd7c341b5609dbea1a0063e235ced3550f32e5e"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "e48e814d20384dc910fb56c838f9ee000a121152d380cc7e9258d8db3f8ab88d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "2b1ebc0cfc8e5699281181628257bbb2e17382d5daa8995ef61ff7d1fb5f66b1"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "2dacf40bed8eaa6ce36e6f151a04feac8394cc44ed470109908d5e60379bb230"
+      },
+      {
+        "command": "Separate process that opened CLAUDE.md before the command and writes 50 ms after the exchange, or after the end",
+        "result": "passed",
+        "summary": "Package 0.2.3 lost four writes of four. Package 0.2.4 kept four of four. This check is not part of the repository tests.",
+        "premises_sha256": "2dacf40bed8eaa6ce36e6f151a04feac8394cc44ed470109908d5e60379bb230"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Keep the former file when an instruction file is replaced",
+    "problem": "A program that had opened an instruction file before its replacement could write to the former file after PDD had removed it. The text was lost and the command reported success.",
+    "options": [
+      {
+        "title": "Move the former file, without copying it, to .pdd/recovery and never empty that folder",
+        "chosen": true,
+        "reason": "The open program still writes to a file that the author can read, however late it writes."
+      },
+      {
+        "title": "Wait longer before removing the former file",
+        "chosen": false,
+        "reason": "A delay only moves the limit."
+      },
+      {
+        "title": "Write in place",
+        "chosen": false,
+        "reason": "A stopped command could leave half of a file, and other names of the same file would change."
+      },
+      {
+        "title": "Keep every former map and receipt too",
+        "chosen": false,
+        "reason": "The folder would grow at each run with text that PDD can generate again."
+      }
+    ],
+    "before": "The former file was removed 20 ms after the exchange. Four late writes of four were lost.",
+    "after_expected": "Text written at any time to a former instruction file can be read by its author.",
+    "after_observed": "Four late writes of four were found in .pdd/recovery, during and after init and rule --install. The result listed the file each time.",
+    "consequences": "The project owner must remove these files when they are no longer needed. A write after the end of the command is not announced. A late write to a former map or receipt is still lost."
+  }
+}
