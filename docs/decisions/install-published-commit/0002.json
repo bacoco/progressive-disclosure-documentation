@@ -1,0 +1,99 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "install-published-commit",
+  "version": 2,
+  "recorded_at": "2026-12-22T20:04:46+00:00",
+  "base_commit": "c0315e82f8253e47af927d84b4ce79be60c8f5d2",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "The owner asked for a versioned, testable command instead of commands to copy, for a second run of the same valid commit to succeed without change, for divergent states to be refused, and for the command link to be taken over only from another PDD installation, with its target kept for restoration.",
+  "content": {
+    "constraints": [
+      "Install from a commit published on GitHub, never from a working copy",
+      "A second run of the same valid commit changes nothing",
+      "Refuse a divergent environment without changing it",
+      "Replace no executable or link of another program; take over only a link into another PDD environment and keep its target",
+      "Remove nothing",
+      "Run on macOS and Linux with the Python standard library"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "scripts/pdd_install.py",
+        "sha256": "ca8e42cd8e06aa719d7461b8dd689f0571af4288e393ae5f048ba101493d6164"
+      },
+      {
+        "path": "docs/installation.md",
+        "sha256": "bff76f0c1fc81efa971215efc2228dd961ed1bbbb2b50101e5ff0d52c983fb78"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_install_script.py",
+        "sha256": "8ae563f23693be53418dd720417b91d08b2e536e9d2eabc5a18f6b7ee629af77"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_install_script.py",
+        "result": "passed",
+        "summary": "7 passed with Python 3.13.5 on macOS: installation and unchanged rerun, update and rollback, divergent files and origin refused without change, another program's file or link left alone, a former PDD link taken over then restored, failed installation and a current that is not a link refused. Removing the check of an existing folder or the takeover of the command each made one test fail.",
+        "premises_sha256": "4279e1947a5a11667eb6543ea566ef3ad58f3a118387307e0bd862d73a9cf8d9"
+      },
+      {
+        "command": "/usr/bin/python3 -I scripts/pdd_install.py with --python Python 3.13 and a temporary --home and --bin: c0315e82, c0315e82 again, ad2a1f4d, c0315e82, then a commit absent from GitHub",
+        "result": "passed",
+        "summary": "installed, unchanged, installed, activated, then refused install_failed with current still on c0315e82. The installed pdd printed the expected rule digest and listed a decision of a host test repository.",
+        "premises_sha256": "4279e1947a5a11667eb6543ea566ef3ad58f3a118387307e0bd862d73a9cf8d9"
+      },
+      {
+        "command": "Linux run",
+        "result": "not_run",
+        "summary": "No Linux machine was used; the script relies on the POSIX bin and lib/python*/site-packages layout of venv.",
+        "premises_sha256": "4279e1947a5a11667eb6543ea566ef3ad58f3a118387307e0bd862d73a9cf8d9"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Install each published commit with scripts/pdd_install.py in its own checked environment",
+    "problem": "Projects need a pdd command that serves the rule and the decision journal. On the pilot machine, ~/.local/bin/pdd was PDD 0.1.0 installed as a uv tool from the adopter-pdd skill wheel, without rule or decision, and it came first on PATH.",
+    "options": [
+      {
+        "title": "Versioned script: one checked environment per commit, a current link and a command link",
+        "chosen": true,
+        "reason": "The script is fetched at the commit it installs and is tested. An existing folder is checked against pip's origin, every RECORD hash and the rule digest, so a valid one is reused unchanged and a divergent one is refused. Update and rollback move current. The command link is created, kept, taken over from another PDD environment with its target written to previous-pdd, or left alone, and --restore-command gives it back."
+      },
+      {
+        "title": "Commands to copy from the documentation",
+        "chosen": false,
+        "reason": "They cannot be tested in the repository, refused a second run of the same commit, and each consumer would keep its own copy."
+      },
+      {
+        "title": "uv tool install --force of the pdd package",
+        "chosen": false,
+        "reason": "It replaces the existing uv environment instead of keeping it, needs uv on every machine, and does not check the rule digest before the command changes."
+      },
+      {
+        "title": "pip install --user",
+        "chosen": false,
+        "reason": "It mixes PDD with the user's packages and keeps a single version, so there is no rollback without reinstalling."
+      },
+      {
+        "title": "Put the environment's bin folder first on PATH",
+        "chosen": false,
+        "reason": "That folder also contains python and pip, which would shadow the user's interpreters, and programs that do not read shell profiles would still run the old command."
+      },
+      {
+        "title": "Editable installation from a working copy",
+        "chosen": false,
+        "reason": "The command would follow local, possibly unpublished changes instead of a commit others can check."
+      }
+    ],
+    "before": "On the pilot machine, command -v pdd gave ~/.local/bin/pdd, a link to ~/.local/share/uv/tools/pdd/bin/pdd (PDD 0.1.0), whose commands did not include rule or decision.",
+    "after_expected": "pdd_install.py --commit c0315e82f8253e47af927d84b4ce79be60c8f5d2 leaves ~/.local/bin/pdd pointing at ~/.local/share/pdd-pilote/current/bin/pdd, PDD 0.3.4 at that commit, with pdd rule --sha256 printing 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0. The uv environment and its receipt are unchanged and its link target is in previous-pdd. A second run reports unchanged.",
+    "after_observed": "On 2026-12-22 on the pilot machine, the script run by /usr/bin/python3 3.9.6 with --python Python 3.13 exited 0. A login shell found pdd at ~/.local/bin/pdd, linked to ~/.local/share/pdd-pilote/current/bin/pdd, and pdd rule --sha256 printed 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0. command.replaced named ~/.local/share/uv/tools/pdd/bin/pdd; the SHA-256 of uv-receipt.toml was aaecf6e8292ab559920108712b2a005bacf9685340e80c36ec999d7f7e40e203 before and after, and that environment still listed the 0.1.0 commands.",
+    "consequences": "Programs that call pdd by name receive the published version when ~/.local/bin is on their PATH. The adopter-pdd skill is not affected because it runs its own wheel. Each installation needs the expected rule digest of its commit. A folder left by a failed installation is refused until a person removes it, and folders of former versions stay until a person removes them."
+  }
+}

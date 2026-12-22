@@ -1,0 +1,88 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "install-published-commit",
+  "version": 1,
+  "recorded_at": "2026-12-22T19:59:28+00:00",
+  "base_commit": "c0315e82f8253e47af927d84b4ce79be60c8f5d2",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [
+      "Install from a commit published on GitHub, never from a working copy",
+      "Replace no other program and no regular file",
+      "Update and rollback without removing anything"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "docs/installation.md",
+        "sha256": "c946659152bcfdbcb1d1080572119b438445aa6c8f30c5e44ddde123f3cc2f46"
+      }
+    ],
+    "tests": [],
+    "evidence": [
+      {
+        "command": "Commands of docs/installation.md in a temporary folder: link to the uv pdd, install ad2a1f4d, update to c0315e82, point current back at ad2a1f4d, give the command back from previous-pdd",
+        "result": "passed",
+        "summary": "Each step exited 0; current named ad2a1f4d then c0315e82 then ad2a1f4d; the command link returned to the uv path and its help listed the 0.1.0 commands.",
+        "premises_sha256": "106628a4761e5b13598b4a92393de8bc26ed369f7b7f284347ebea0c962221b6"
+      },
+      {
+        "command": "Same commands with a regular file named pdd in PDD_BIN",
+        "result": "passed",
+        "summary": "Exit 1 before any creation; the file kept its content and PDD_HOME was not created.",
+        "premises_sha256": "106628a4761e5b13598b4a92393de8bc26ed369f7b7f284347ebea0c962221b6"
+      },
+      {
+        "command": "Same commands with a commit that does not exist",
+        "result": "passed",
+        "summary": "Exit 1; current and the command link kept their targets.",
+        "premises_sha256": "106628a4761e5b13598b4a92393de8bc26ed369f7b7f284347ebea0c962221b6"
+      },
+      {
+        "command": "pdd init --repo on a new host Git repository, then pdd rule --repo, pdd decision record, link, get, list and search",
+        "result": "passed",
+        "summary": "init gave regle_a_jour; the decision came back with its four options, their reasons, the chosen one and the commit link to GitHub; freshness valide. pdd check reported the decision files as changed sources until pdd map ran again.",
+        "premises_sha256": "106628a4761e5b13598b4a92393de8bc26ed369f7b7f284347ebea0c962221b6"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Install each published commit in its own environment and point the command at it",
+    "problem": "Projects need a pdd command that serves the rule and the decision journal. On the pilot machine, ~/.local/bin/pdd was PDD 0.1.0 installed as a uv tool from the adopter-pdd skill wheel, without rule or decision, and it came first on PATH.",
+    "options": [
+      {
+        "title": "Virtual environment per commit, a current link and a link for the command",
+        "chosen": true,
+        "reason": "Each commit keeps its folder. Moving current changes the version and moving the command link gives the command back, so update and rollback only move links. The installed commit and the rule digest are checked before any link moves."
+      },
+      {
+        "title": "uv tool install --force of the pdd package",
+        "chosen": false,
+        "reason": "uv names the tool after the package, so it would replace the 0.1.0 tool environment instead of keeping it beside the new one."
+      },
+      {
+        "title": "pip install --user",
+        "chosen": false,
+        "reason": "It mixes PDD with the user's packages and keeps a single version, so there is no rollback without reinstalling."
+      },
+      {
+        "title": "Put the environment's bin folder first on PATH",
+        "chosen": false,
+        "reason": "That folder also contains python and pip, which would then shadow the user's interpreters; shell profiles would have to change and programs that do not read them would still run the old command."
+      },
+      {
+        "title": "Editable installation from a working copy",
+        "chosen": false,
+        "reason": "The command would follow local, possibly unpublished changes instead of a commit others can check."
+      }
+    ],
+    "before": "On the pilot machine, command -v pdd gave ~/.local/bin/pdd, a link to ~/.local/share/uv/tools/pdd/bin/pdd (PDD 0.1.0), whose commands did not include rule or decision.",
+    "after_expected": "command -v pdd gives ~/.local/bin/pdd, a link to ~/.local/share/pdd-pilote/current/bin/pdd; that environment is PDD 0.3.4 at c0315e82f8253e47af927d84b4ce79be60c8f5d2 and pdd rule --sha256 prints 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0. The uv environment and its receipt are unchanged and the former link is kept in previous-pdd.",
+    "after_observed": "On 2026-12-22 on the pilot machine, the commands of docs/installation.md run with PDD_COMMIT=c0315e82f8253e47af927d84b4ce79be60c8f5d2 exited 0. A login shell found pdd at ~/.local/bin/pdd, pdd rule --sha256 printed 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0, direct_url.json named the commit, previous-pdd held the uv path and the uv environment was still present.",
+    "consequences": "Programs that call pdd by name receive the published version when ~/.local/bin is on their PATH. The adopter-pdd skill is not affected because it runs its own wheel. A later installation needs the expected rule digest of the new commit, and folders of former versions stay until a person removes them."
+  }
+}

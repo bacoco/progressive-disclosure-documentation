@@ -1,0 +1,130 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "install-published-commit",
+  "version": 8,
+  "recorded_at": "2026-12-22T20:25:44+00:00",
+  "base_commit": "932a637bd4a9442b911212956310066e8b167b51",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Review B of 92a8289f (https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966309927) showed that PYTHONPATH let the probe validate another copy of PDD and that a link through a linked folder was judged by its lexical path. The installer at 932a637b isolates the probes, follows links with realpath and checks the command again before any link moves; the guide now downloads it from that commit.",
+  "content": {
+    "constraints": [
+      "Install from a commit published on GitHub, never from a working copy",
+      "A second run of the same valid commit changes nothing",
+      "Refuse a divergent environment without changing it",
+      "A refusal moves no link",
+      "The launcher that the command will run is run and must work before any link moves",
+      "The decision journal must write and read back a decision when the version has one",
+      "Replace no executable or link of another program; take over only a launcher that a PDD RECORD lists with the same SHA-256, and keep its target",
+      "Restore only to a former target that still exists, is listed by PDD and answers --help",
+      "Remove nothing",
+      "Run on macOS and Linux with the Python standard library",
+      "The rule and the journal that are checked come from the environment being installed, whatever the caller's environment variables",
+      "A link is judged by the file it really leads to"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "scripts/pdd_install.py",
+        "sha256": "002f4e5c54c41e7ef05268d0d8745b938aedaefb2691d9b050ee1a706137ea85"
+      },
+      {
+        "path": "docs/installation.md",
+        "sha256": "535383cdcf24ef5fb08686c91491b51e971aab0b09847c3a3caa0f690309281b"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_install_script.py",
+        "sha256": "51cf1cc6fec8e914fe92e4e5b17cb4292106f89bf4df399200c0ef22e97b3c97"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_install_script.py",
+        "result": "passed",
+        "summary": "20 passed with Python 3.13.5 on macOS. The 4 tests added after review B of 92a8289f (caller's PYTHONPATH, link through a linked folder at takeover and at restore, command changed while pip runs) fail with the script of 92a8289f and pass at 932a637b.",
+        "premises_sha256": "699af22d0faf01aa5824e52ec96afa768f650836a8c6de791baff1105c26f58d"
+      },
+      {
+        "command": "python -m pytest",
+        "result": "passed",
+        "summary": "656 passed at 932a637b before the guide pin.",
+        "premises_sha256": "699af22d0faf01aa5824e52ec96afa768f650836a8c6de791baff1105c26f58d"
+      },
+      {
+        "command": "Both cases of review B with real pip on a temporary home holding c0315e82 and ad2a1f4d",
+        "result": "passed",
+        "summary": "refused rule_differs in both cases, current unchanged; with the files restored, activated with journal verified.",
+        "premises_sha256": "699af22d0faf01aa5824e52ec96afa768f650836a8c6de791baff1105c26f58d"
+      },
+      {
+        "command": "Guide block of docs/installation.md as written, with a new HOME, the real HOME, without --python, then env -i HOME=$HOME zsh -lc 'command -v pdd; pdd rule --sha256'",
+        "result": "passed",
+        "summary": "installed verified; unchanged verified; python_too_old; the separate session found the linked command printing the expected digest.",
+        "premises_sha256": "699af22d0faf01aa5824e52ec96afa768f650836a8c6de791baff1105c26f58d"
+      },
+      {
+        "command": "Linux run",
+        "result": "not_run",
+        "summary": "No Linux run by the author; review A reported a Linux witness for 92a8289f, not repeated for 932a637b.",
+        "premises_sha256": "699af22d0faf01aa5824e52ec96afa768f650836a8c6de791baff1105c26f58d"
+      }
+    ],
+    "links": [
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7965986464"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966069205"
+      }
+    ],
+    "state": "accepted",
+    "title": "Install each published commit with scripts/pdd_install.py in its own checked environment",
+    "problem": "Projects need a pdd command that serves the rule and the decision journal. On the pilot machine, ~/.local/bin/pdd was PDD 0.1.0 installed as a uv tool from the adopter-pdd skill wheel, without rule or decision, and it came first on PATH.",
+    "options": [
+      {
+        "title": "Versioned script: one checked environment per commit, a current link and a command link",
+        "chosen": true,
+        "reason": "The script is fetched at a commit that contains it and is tested. An existing folder is checked against pip's origin, every RECORD hash, the coverage of the pdd and pdd_mcp packages and bin/pdd by RECORD, a run of bin/pdd rule --sha256 and, when present, a decision written and read back in a temporary folder. A valid folder is reused unchanged and a divergent one is refused before any link moves. Update and rollback move current, and current is put back if the command link cannot be written. The command link is created, kept, taken over from a launcher listed by another PDD's RECORD with its target written to previous-pdd, or left alone; --restore-command gives it back only to a target that still works. Its runs of PDD drop the caller's PYTHON* variables and user site packages so that only the checked environment answers, links are followed as the system follows them before a launcher is attributed or restored, and the command is checked again just before any link moves. The script is 276 lines, above the usual 200, so that it stays one file to download."
+      },
+      {
+        "title": "Commands to copy from the documentation",
+        "chosen": false,
+        "reason": "They cannot be tested in the repository, refused a second run of the same commit, and each consumer would keep its own copy."
+      },
+      {
+        "title": "uv tool install --force of the pdd package",
+        "chosen": false,
+        "reason": "It replaces the existing uv environment instead of keeping it, needs uv on every machine, and does not check the rule digest before the command changes."
+      },
+      {
+        "title": "pip install --user",
+        "chosen": false,
+        "reason": "It mixes PDD with the user's packages and keeps a single version, so there is no rollback without reinstalling."
+      },
+      {
+        "title": "Put the environment's bin folder first on PATH",
+        "chosen": false,
+        "reason": "That folder also contains python and pip, which would shadow the user's interpreters, and programs that do not read shell profiles would still run the old command."
+      },
+      {
+        "title": "Editable installation from a working copy",
+        "chosen": false,
+        "reason": "The command would follow local, possibly unpublished changes instead of a commit others can check."
+      }
+    ],
+    "before": "At 92a8289f, with PYTHONPATH pointing at another export of c0315e82 whose rule had one more line, asking for that export's digest activated the installed c0315e82 with journal verified; with PYTHONPATH pointing at intact sources, a candidate without decision_store.py was activated. A command link to <venv>/bin/alias/../pdd, where alias led to another folder, was taken over because the lexical neighbour <venv>/bin/pdd was checked, and restore judged its target the same way. The command was not checked again after pip ran.",
+    "after_expected": "Both PYTHONPATH cases are refused with rule_differs before current moves; the link through alias is foreign with exit 3 and unchanged; restore toward such a target is refused; a command changed while pip runs gives command_changed with no link moved. The guide block installs c0315e82 with journal verified.",
+    "after_observed": "On 2026-12-22 on the pilot machine with real pip and the installer of 932a637b: PYTHONPATH towards the variant export with its digest 9eacd954d3182f2ae42115ffaa60fc01152b5ebf961b1ef417d1aba9e32803fb gave refused rule_differs; the inactive c0315e82 copy without decision_store.py and its RECORD line, with PYTHONPATH towards intact sources, gave refused rule_differs with current unchanged. The guide block run as written gave installed with journal verified on a new HOME (downloaded script SHA-256 002f4e5c54c41e7ef05268d0d8745b938aedaefb2691d9b050ee1a706137ea85, like 932a637b:scripts/pdd_install.py), unchanged on the real home, and python_too_old without --python. A separate login session started with env -i found ~/.local/bin/pdd, linked to ~/.local/share/pdd-pilote/current/bin/pdd, printing 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0.",
+    "consequences": "Programs that call pdd by name receive the published version when ~/.local/bin is on their PATH. The adopter-pdd skill is not affected because it runs its own wheel. Each installation needs the expected rule digest of its commit and runs PDD several times, including one decision written in a temporary folder that is then discarded. A folder left by a failed installation is refused until a person removes it, and folders of former versions stay until a person removes them. --restore-command uninstalls nothing."
+  }
+}
