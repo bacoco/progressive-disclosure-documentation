@@ -1,0 +1,88 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "pages-replaced-only-when-proven",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:59:39+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "0efb59d2378bb2a2e7f9116eafa367ada985cb2cf6025c8fe3fd90c9d5604165"
+      },
+      {
+        "path": "src/pdd/generation/navigation.py",
+        "sha256": "6351c935314e893eb57cba1caac31bef8d7ef54a882f40f8f79b8e337fc72308"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "f44d525a123b253f6577a72d6236362aa8a11b16b19d8f9e3edf2aa562c8e51c"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "a123cb600b17a37d892afd62af53f91d8ce78db876183544a52e620ceb06b4aa"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_page_ownership.py",
+        "sha256": "f6407ce01078aaf5b712bd7ca49d0c1b2b1d278b3b2437a3f67aa08e0c4e7ccf"
+      },
+      {
+        "path": "tests/test_navigation.py",
+        "sha256": "e467dd1d42b93d30baaeb5946fd0a0aa1038c41dae8d135117066fe85c7bc389"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_page_ownership.py tests/test_navigation.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "038530a41167a518f3b0dacbb27475b90e47ae1740ee945ed1e21de8849f0959"
+      },
+      {
+        "command": "Pages made by the installed packages 0.1.0 to 0.3.1, then updated with 0.3.2",
+        "result": "passed",
+        "summary": "96 cases of 96, half of them with an edited page. This check is not part of the repository tests.",
+        "premises_sha256": "038530a41167a518f3b0dacbb27475b90e47ae1740ee945ed1e21de8849f0959"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Replace a generated page only when its origin is proven",
+    "problem": "generate, update and convert replaced INDEX.md, sources.md and architecture.md without checking who wrote them. With docs as output, human pages were lost.",
+    "options": [
+      {
+        "title": "Compare every page with the recorded hash, and refuse everything otherwise",
+        "chosen": true,
+        "reason": "It is the rule already used by init and map, and a refusal loses nothing."
+      },
+      {
+        "title": "Move the human page aside and write the new one",
+        "chosen": false,
+        "reason": "The page of a person would disappear from its address without a request."
+      },
+      {
+        "title": "Recognise generated pages by their title or front matter",
+        "chosen": false,
+        "reason": "A person can edit a generated page and keep both."
+      },
+      {
+        "title": "Refuse every page made by a version without hashes",
+        "chosen": false,
+        "reason": "Every existing project would have to move its pages once."
+      }
+    ],
+    "before": "The three commands replaced a human architecture.md and exited with 0.",
+    "after_expected": "A page written or edited by a person is never replaced, and pages of earlier versions can still be updated.",
+    "after_observed": "The three commands refused with exit code 2 and wrote nothing. Unedited pages made by eight earlier versions were updated and edited ones were refused, 96 cases of 96.",
+    "consequences": "For a manifest without hashes, the stored inventory must produce the same text. If that inventory was replaced first, the page must be moved once. The commands now print one line and exit with 2 instead of a Python trace."
+  }
+}

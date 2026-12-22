@@ -1,0 +1,73 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-digest-exact-bytes",
+  "version": 5,
+  "recorded_at": "2026-12-22T13:59:46+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The sources or tests changed for the corrections of issues 11 and 12. This decision was read again with them and still holds.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/rule.md",
+        "sha256": "5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      },
+      {
+        "path": ".gitattributes",
+        "sha256": "4fbc24db7c3c6d9b1edf3d84ec16f919f017d11a19d17fcdb36128a2cb675cc5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "3ad0dfb672008fd854f55deb41bc936c3c186d17e571682f7deb6233e41f817d"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Compute the digest over the exact stored bytes",
+    "problem": "Two tools must be able to prove that they hold the same rule.",
+    "options": [
+      {
+        "title": "Digest of the file as stored",
+        "chosen": true,
+        "reason": "A standard checksum tool gives the same value without PDD."
+      },
+      {
+        "title": "Digest of a normalised text",
+        "chosen": false,
+        "reason": "Every consumer would need the same normalisation."
+      }
+    ],
+    "before": "No version or digest existed.",
+    "after_expected": "The printed rule and the published digest agree on every system.",
+    "after_observed": "The digest of the printed output equals the published one for installed packages.",
+    "consequences": "A copy converted to Windows line endings, or without its last line feed, is obsolete and must be replaced by a person."
+  }
+}

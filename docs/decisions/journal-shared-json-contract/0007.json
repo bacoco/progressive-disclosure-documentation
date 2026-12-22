@@ -1,0 +1,77 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "journal-shared-json-contract",
+  "version": 7,
+  "recorded_at": "2026-12-22T13:59:43+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The sources or tests changed for the corrections of issues 11 and 12. This decision was read again with them and still holds.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/decisions.json",
+        "sha256": "e17a9cabc31de4cf833958a90a8eed49ced0c8ba527554234d786f0a9b42534a"
+      },
+      {
+        "path": "src/pdd/schema_check.py",
+        "sha256": "3c5f58bf758f5c63b9ed441085bf2200440ebeed0335c4fef98fa165a836fc9e"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "f44d525a123b253f6577a72d6236362aa8a11b16b19d8f9e3edf2aa562c8e51c"
+      },
+      {
+        "path": "src/pdd_mcp/server.py",
+        "sha256": "55ee8855b42dd829b185d2f8c1cc5f42af3f1954f9fa18b33a112ce88f0630d4"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_mcp_cli.py",
+        "sha256": "3b61a224a6b5357b69be65d7aa42aac0bd28d863dc88b294aaa650b3d5a2fda8"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_mcp_cli.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "f1703efa21938f7ca6325edf9382dcf6fbde8a7d74ec4ab1f6faf8dc5b3cb0d8"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Give the command and the MCP server the same JSON arguments",
+    "problem": "Two interfaces with separate options would drift and return different results.",
+    "options": [
+      {
+        "title": "One JSON object per operation, one schema file, one function",
+        "chosen": true,
+        "reason": "The schema validates both entries and is published in the MCP tool list. There is nothing to translate."
+      },
+      {
+        "title": "Dedicated command options for each field",
+        "chosen": false,
+        "reason": "Nested options and evidence are awkward on a command line, and a second definition of every field would have to stay aligned."
+      }
+    ],
+    "before": "No shared contract existed.",
+    "after_expected": "Identical arguments give identical JSON through both entries, including refusals.",
+    "after_observed": "Eleven reads and refusals gave equal JSON through the two processes.",
+    "consequences": "Commands are less convenient to type by hand. Only the schema keywords used by the contract are implemented by the validator."
+  }
+}

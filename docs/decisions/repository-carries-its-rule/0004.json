@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "repository-carries-its-rule",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:59:45+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The sources or tests changed for the corrections of issues 11 and 12. This decision was read again with them and still holds.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "CLAUDE.md",
+        "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+      },
+      {
+        "path": "AGENTS.md",
+        "sha256": "5d038604572de2cece25db9db1efd620e74bfa61cbd5df42dd14a58cade3ff50"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "pdd rule --repo .",
+        "result": "passed",
+        "summary": "The status is regle_a_jour.",
+        "premises_sha256": "b75c7242ba0b309790ce437848941915911dac141214a6416d110e56ecd29edf"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Install the rule in this repository",
+    "problem": "The project published a rule that its own contributors did not receive.",
+    "options": [
+      {
+        "title": "Install it with the command",
+        "chosen": true,
+        "reason": "The repository uses the same path as other projects."
+      },
+      {
+        "title": "Declare the repository compliant",
+        "chosen": false,
+        "reason": "Some texts of older commands are still in the code."
+      }
+    ],
+    "before": "AGENTS.md had no rule.",
+    "after_expected": "pdd rule --repo . reports the current rule.",
+    "after_observed": "The status is regle_a_jour.",
+    "consequences": "It informs contributors and proves nothing about older files."
+  }
+}

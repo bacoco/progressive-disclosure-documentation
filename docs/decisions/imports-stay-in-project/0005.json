@@ -1,0 +1,78 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "imports-stay-in-project",
+  "version": 5,
+  "recorded_at": "2026-12-22T13:59:42+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The sources or tests changed for the corrections of issues 11 and 12. This decision was read again with them and still holds.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_init_integrity.py",
+        "sha256": "b54f7694d494862bb1e72b4808c19fde83fdf5017c87f4fcfc7c16ba419f9922"
+      },
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "3ff76aac64341b6f5233a4ca6c5400e2f1e2004e541046444d1d458268c3654d"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_init_integrity.py tests/test_instructions.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "94e0caab5bfa1b3064edbb7de277ce4ba4807a5dca84ed0f4eb488bba1c48d87"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Require a chain of project files between Claude Code and the rule",
+    "problem": "An import could leave the project, come back to AGENTS.md and count as proven, although an external import needs an approval that PDD cannot see.",
+    "options": [
+      {
+        "title": "Read again without entering any outside file",
+        "chosen": true,
+        "reason": "The whole chain is tested. When it is missing, a direct link is added and creates no second copy."
+      },
+      {
+        "title": "Keep only the files inside the project after reading",
+        "chosen": false,
+        "reason": "It loses the path that led to them."
+      },
+      {
+        "title": "Trust every import",
+        "chosen": false,
+        "reason": "The rule would be reported as loaded without evidence."
+      }
+    ],
+    "before": "CLAUDE.md, an outside file, then AGENTS.md was reported as current.",
+    "after_expected": "The status stays current when the outside file disappears.",
+    "after_observed": "After installation, removing the outside file did not change the status.",
+    "consequences": "A project that relies only on an outside file receives a direct link. The check follows the documentation of Claude Code, not a real session."
+  }
+}

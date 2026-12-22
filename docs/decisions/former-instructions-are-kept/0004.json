@@ -1,0 +1,97 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "former-instructions-are-kept",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:59:40+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The kept file now has its own ignored folder, and later writes are reported. See recovery-ignored-before-replacement and exit-code-after-replacement.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "206653ce66285b3f54befa83925d2881ccb1869f0457d8f5331cbceafd133bf7"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "67386bb493fce4b3395163b23c35a12799fc38ae8865adcb185f19c110cecd99"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      },
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "688a338462b18b675f7a2360733da4112216561b08cbb64608b6f720bee4a2c5"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "a123cb600b17a37d892afd62af53f91d8ce78db876183544a52e620ceb06b4aa"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "bb4594d0c4143f39f58253effb50397fefc015b62339f03b5db61deeb438d608"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "f95a40d7f18ef11ae5e85448922fb0b10878c304d01c69cb4e47e5cbda0b9ebe"
+      },
+      {
+        "command": "Separate process that opened CLAUDE.md before the command and writes 0 to 14 ms after the exchange, 48 trials",
+        "result": "passed",
+        "summary": "No text was lost with package 0.3.2. This check is not part of the repository tests.",
+        "premises_sha256": "f95a40d7f18ef11ae5e85448922fb0b10878c304d01c69cb4e47e5cbda0b9ebe"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep the former file when an instruction file is replaced",
+    "problem": "A program that had opened an instruction file before its replacement could write to the former file after PDD had removed it. The text was lost and the command reported success.",
+    "options": [
+      {
+        "title": "Move the former file, without copying it, to .pdd/recovery and never empty that folder",
+        "chosen": true,
+        "reason": "The open program still writes to a file that the author can read, however late it writes."
+      },
+      {
+        "title": "Wait longer before removing the former file",
+        "chosen": false,
+        "reason": "A delay only moves the limit."
+      },
+      {
+        "title": "Write in place",
+        "chosen": false,
+        "reason": "A stopped command could leave half of a file, and other names of the same file would change."
+      },
+      {
+        "title": "Keep every former map and receipt too",
+        "chosen": false,
+        "reason": "The folder would grow at each run with text that PDD can generate again."
+      }
+    ],
+    "before": "The former file was removed 20 ms after the exchange. Four late writes of four were lost.",
+    "after_expected": "Text written at any time to a former instruction file can be read by its author.",
+    "after_observed": "Late writes were found in the kept file in all 42 trials of 48 where the instructions had been replaced. In the six others, the edit stayed in the active file.",
+    "consequences": "The project owner must remove these files when they are no longer needed. A write after the end of the command is reported by the next command. A late write to a former map or receipt is still lost."
+  }
+}

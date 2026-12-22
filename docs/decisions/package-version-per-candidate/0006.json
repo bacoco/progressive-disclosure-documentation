@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "package-version-per-candidate",
+  "version": 6,
+  "recorded_at": "2026-12-22T13:59:41+00:00",
+  "base_commit": "93449e8ef4f2b7010b9aee5a43d04084994eb440",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "New candidate with the corrections of issues 11 and 12.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "a4622a92564313a15075f2713692de73be2672709af6537378a052d9df00c5d5"
+      },
+      {
+        "path": "src/pdd/__init__.py",
+        "sha256": "bcd896275e2bfdcc39b7fed40ea0d021566f95a74a146c871f66afb0ba4ded58"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "The installed version equals the version in the code. The upgrade itself is checked outside the repository tests.",
+        "premises_sha256": "a6d08e13507a05482c27d58c72ca13ff7aba3a3f247d6a45654cde3b2acb7f9f"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "title": "Give each shared candidate its own package version",
+    "problem": "pip keeps an installed package that has the same version. The package with the journal and the one without it were both 0.2.0, so the journal was not installed.",
+    "options": [
+      {
+        "title": "Raise the version whenever a shared candidate has different code",
+        "chosen": true,
+        "reason": "The normal pip command replaces the older package, and the file name tells two candidates apart."
+      },
+      {
+        "title": "Ask users to force reinstallation",
+        "chosen": false,
+        "reason": "Nothing tells them that it is needed."
+      },
+      {
+        "title": "Development suffix with the commit",
+        "chosen": false,
+        "reason": "pip treats it as a prerelease or local version, and the build would need extra tooling."
+      }
+    ],
+    "before": "Two packages named 0.2.0 had different content.",
+    "after_expected": "A normal installation over any earlier candidate gives the new commands.",
+    "after_observed": "The project rule alone is 0.2.4, the journal is 0.3.1 and the corrections after it are 0.3.2.",
+    "consequences": "File names change with each candidate, so a project that embeds the package must update the name and digest. The rule version is independent.",
+    "state": "accepted"
+  }
+}
