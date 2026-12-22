@@ -3,6 +3,8 @@
 Issue [#7](https://github.com/bacoco/progressive-disclosure-documentation/issues/7),
 base commit `4f3af2a8`. Written on 2026-12-22 during the bootstrap phase, before
 the decision journal existed. No write-tracking receipt is claimed for this work.
+The journal in this folder now holds each of these decisions with its options, and
+`pdd decision search` finds them. This page keeps the longer explanations.
 
 The first candidate, `ae844dd`, was refused by two independent reviews. The
 sections marked "revised" record what they found and what changed.

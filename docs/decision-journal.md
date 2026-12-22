@@ -22,7 +22,8 @@ MCP tool list.
 
 A proposal is a record with the state `proposed`. An accepted decision has exactly
 one chosen option and a reason for each option. When there was only one option,
-`sole_constraint` explains why.
+`sole_constraint` explains why. The title identifies an option, so two titles that
+differ only by case, spaces or character width are refused with `ambiguous_options`.
 
 A refusal returns `{"error": {"code", "message", "details"}}`. The command exits
 with 1 and the MCP result has `isError`. Refused values are not repeated.
@@ -36,7 +37,8 @@ published.
 When `revise` changes the chosen option, supply new `evidence` and
 `after_observed`. Otherwise the earlier evidence is listed in `stale_evidence` and
 the earlier observation is left out of the new version. It stays in the previous
-one.
+one. A stored decision with ambiguous titles stays readable and is `à réexaminer`.
+Revise its options and supply the evidence again.
 
 ## Files and concurrent changes
 
@@ -45,6 +47,13 @@ A version is created once and never rewritten. `revise` and `link` require the
 version that was read. If another writer created the next version first, the call
 fails with `version_conflict` and nothing is written. Two Git branches that add the
 same version produce a merge conflict.
+
+A version number is never used twice. In Git, PDD compares the files with the index
+and `HEAD` at each read. If a version known to Git is missing from the files, the
+decision is reported as `missing_revision` with the missing numbers, and no change
+is accepted until the file is restored. A write also searches the history of `HEAD`,
+so a number removed by an earlier commit is refused too. A version that was never
+added to Git leaves no trace, and its number can be used again.
 
 Two decisions must not replace each other. A write that sets `supersedes` locks the
 journal folder while it checks the other decisions and publishes. The system
@@ -65,8 +74,8 @@ Freshness is computed at each read and is not stored in the files.
 |---|---|
 | `valide` | The recorded sources and tests have not changed since they were examined |
 | `remplacée` | An accepted decision supersedes this one |
-| `à réexaminer` | A source or test changed or disappeared, evidence was obtained on other content or for another choice, or decisions replace each other |
-| `inconnue` | No source or test was recorded, the history cannot be read, or another unreadable history might replace this decision |
+| `à réexaminer` | A source or test changed or disappeared, evidence was obtained on other content or for another choice, or decisions replace each other, or two options have the same title |
+| `inconnue` | No source or test was recorded, the history cannot be read or lacks a version known to Git, or another unreadable history might replace this decision |
 
 An unreadable history could replace any decision, so none is `valide` until it is
 repaired. `unreadable` names it in `get` and `search`, and `list` gives its error.
@@ -84,6 +93,9 @@ fingerprints. Supply `sources`, `tests` or `evidence` again after examining them
   generated maps, `.git` and secret files cannot be sources. This also prevents a
   record from depending on its own fingerprint.
 - Files ignored by Git are refused because other checkouts would not have them.
+- A reference to the environment, such as `os.environ['NAME']`, `process.env.NAME` or
+  `${NAME}`, is accepted when it is the whole value. Anything beside it, such as a
+  fallback value, blocks the write.
 - Values that look like secrets block the write. If one is already in a file, the
   output masks it, but the file and Git history still contain it. Detection uses
   [patterns](../src/pdd/resources/secret-patterns.json) and can miss a secret.
@@ -91,7 +103,12 @@ fingerprints. Supply `sources`, `tests` or `evidence` again after examining them
   sources, tests and decisions are not verified.
 - `base_commit` is the commit checked out when the version was written. Fingerprints
   come from the files on disk, which can contain changes that are not in it.
-- Git, not PDD, shows that an old version was edited or the latest one deleted.
+- Git, not PDD, shows that an old version was edited or that a commit deleted one. A
+  shallow clone does not know versions removed before its first commit.
+- Fingerprints cover exact bytes. A clone that converts line endings shows its
+  decisions as `à réexaminer`. Use `.gitattributes` to keep the same bytes.
+- Evidence recorded by the first candidate of this journal has another fingerprint
+  format. Its decisions are `à réexaminer` until the evidence is supplied again.
 
 ## Without the server
 

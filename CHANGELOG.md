@@ -3,8 +3,10 @@
 ## Unreleased
 
 - Added `pdd decision` and the optional `pdd-mcp` stdio server to record, revise, link and
-  query project decisions through the same JSON contract. Version 0.2.1 has the project
-  rule without the journal.
+  query project decisions through the same JSON contract. Versions 0.2.x have the
+  project rule without the journal.
+- The journal refuses a secret beside an environment reference, two options with the
+  same title, and a version number that Git already knows.
 - `pdd index` now includes pages in subdirectories. It previously skipped the branch maps
   listed in the manifest.
 - Added `pdd rule` to print, identify, verify and install one project rule. A project
