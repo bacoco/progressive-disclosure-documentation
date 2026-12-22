@@ -45,24 +45,28 @@ Relative `--home` and `--bin` are made absolute first, so links work from any fo
      `get` must write and read back a decision in a temporary folder, which is then
      discarded. `journal` in the result is `verified`, or `absent` for a version
      without a journal.
+   - These runs ignore the caller's `PYTHON*` variables and user site packages,
+     so the rule and the journal come from the environment being checked.
 2. Otherwise it creates the environment, installs
    `pdd @ git+<repository>@<commit>`, and runs the same checks.
-3. It decides what to do with `<bin>/pdd` before moving any link, so that a
-   refusal leaves `current` and the command as they were.
+3. It decides what to do with `<bin>/pdd` before installing, and checks again
+   just before moving any link that the command has not changed meanwhile
+   (`command_changed`). A refusal leaves `current` and the command as they were.
 4. It points `current` at that folder. Installing an older commit again is the
    rollback. If the command link then cannot be written, `current` is put back.
 5. It handles `<bin>/pdd` as follows:
    - when it is absent, the script creates it as a link to `current/bin/pdd`;
    - when it already points there, nothing changes;
-   - when it is a link to a `pdd` launcher listed, with the same SHA-256, in the
-     `RECORD` of a PDD environment, such as a `uv tool` installation, the script
+   - when the file the link really leads to, after following every link on the
+     way, is a `pdd` launcher listed with the same SHA-256 in the `RECORD` of a
+     PDD environment, such as a `uv tool` installation, the script
      writes that link's target once to `<home>/previous-pdd` and then points the
      link at `current`. The other environment is not changed and is never run for
      this check;
    - any other file or link is left alone, including a `pdd` that only sits next
      to a PDD environment.
 
-`--restore-command` first checks that the recorded target still exists, is listed
+`--restore-command` first checks that the recorded target, followed the same way, still exists, is listed
 by its PDD environment and answers `--help`; otherwise it keeps the current
 command. It only moves the link: it uninstalls nothing, and on a machine where no
 PDD command existed before there is nothing to restore.

@@ -126,15 +126,21 @@ def output(executable, arguments):
             [str(executable)] + arguments,
             capture_output=True,
             text=True,
-            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+            env=probe_environment(),
         )
     except OSError:
         return None
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def probe_environment():
+    kept = {key: value for key, value in os.environ.items() if not key.startswith("PYTHON") and key != "__PYVENV_LAUNCHER__"}
+    kept.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1")
+    return kept
+
+
 def link_target(link):
-    return Path(os.path.normpath(link.parent / os.readlink(link)))
+    return Path(os.path.realpath(str(link)))
 
 
 def pdd_environment(target):
@@ -142,10 +148,11 @@ def pdd_environment(target):
     if target.name != "pdd" or len(found) != 1 or not target.is_file():
         return False
     try:
-        digest = recorded(found[0]).get(target)
+        hashes = recorded(found[0])
     except Refused:
         return False
-    return digest is not None and file_digest(target) == digest
+    listed = [digest for path, digest in hashes.items() if os.path.realpath(str(path)) == str(target)]
+    return len(listed) == 1 and file_digest(target) == listed[0]
 
 
 def command_plan(command, target, record):
@@ -170,7 +177,7 @@ def restore(args):
     if not record.is_file():
         raise Refused("no_previous_command", record)
     former = record.read_text(encoding="utf-8").rstrip("\n")
-    former_path = Path(os.path.normpath(command.parent / former))
+    former_path = Path(os.path.realpath(os.path.join(str(command.parent), former)))
     if not pdd_environment(former_path) or output(former_path, ["--help"]) is None:
         raise Refused("previous_command_unusable", former_path)
     point(command, former)
@@ -187,6 +194,8 @@ def point(link, target):
 
 
 def switch(current, name, previous, command, target, plan, former, record):
+    if command_plan(command, target, record) != (plan, former):
+        raise Refused("command_changed", command)
     if previous != name:
         point(current, name)
     try:

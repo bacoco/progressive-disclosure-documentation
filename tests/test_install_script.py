@@ -281,3 +281,69 @@ def test_launcher_not_listed_by_pdd_is_left_alone(installer, capsys, tmp_path):
     code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
     assert (code, result["command"]["state"]) == (3, "foreign")
     assert os.readlink(tmp_path / "bin" / "pdd") == str(venv / "tools" / "pdd")
+
+
+def test_probe_ignores_the_callers_python_path(installer, capsys, tmp_path, monkeypatch):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    other = "9" * 64
+    shadow = tmp_path / "shadow" / "pdd"
+    shadow.mkdir(parents=True)
+    (shadow / "__init__.py").write_text("", encoding="utf-8")
+    (shadow / "cli.py").write_text(CLI.format(other), encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(shadow.parent))
+    before = state(tmp_path / "home")
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND, "--rule-sha256", other)
+    assert (code, result["reason"]) == (1, "rule_differs")
+    assert state(tmp_path / "home") == before
+
+
+def test_link_through_a_linked_folder_is_judged_by_its_real_target(installer, capsys, tmp_path):
+    venv = tmp_path / "venv"
+    fake_create(sys.executable, venv, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    (tmp_path / "other" / "sub").mkdir(parents=True)
+    (tmp_path / "other" / "pdd").write_text("other", encoding="utf-8")
+    os.symlink(tmp_path / "other" / "sub", venv / "bin" / "alias")
+    (tmp_path / "bin").mkdir()
+    os.symlink(str(venv / "bin" / "alias") + "/../pdd", tmp_path / "bin" / "pdd")
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["command"]["state"]) == (3, "foreign")
+    assert os.readlink(tmp_path / "bin" / "pdd") == str(venv / "bin" / "alias") + "/../pdd"
+
+
+def test_restore_judges_the_former_target_by_its_real_path(installer, capsys, tmp_path):
+    venv = tmp_path / "venv"
+    fake_create(sys.executable, venv, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    (tmp_path / "bin").mkdir()
+    os.symlink(venv / "bin" / "pdd", tmp_path / "bin" / "pdd")
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    (tmp_path / "other" / "sub").mkdir(parents=True)
+    (tmp_path / "other" / "pdd").write_text("other", encoding="utf-8")
+    os.symlink(tmp_path / "other" / "sub", venv / "bin" / "alias")
+    (tmp_path / "home" / "previous-pdd").write_text(str(venv / "bin" / "alias") + "/../pdd", encoding="utf-8")
+    before = state(tmp_path / "bin")
+    code, result = run(installer, capsys, tmp_path, "--restore-command")
+    assert (code, result["reason"]) == (1, "previous_command_unusable")
+    assert state(tmp_path / "bin") == before
+
+
+def test_command_changed_during_installation_moves_nothing(installer, capsys, tmp_path, monkeypatch):
+    first_tool = tmp_path / "uv" / "tools" / "pdd"
+    second_tool = tmp_path / "pipx" / "venvs" / "pdd"
+    fake_create(sys.executable, first_tool, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    fake_create(sys.executable, second_tool, "pdd @ git+https://example.invalid/old.git@" + "d" * 40)
+    (tmp_path / "bin").mkdir()
+    os.symlink(first_tool / "bin" / "pdd", tmp_path / "bin" / "pdd")
+
+    def racing(python, dest, requirement):
+        fake_create(python, dest, requirement)
+        (tmp_path / "bin" / "pdd").unlink()
+        os.symlink(second_tool / "bin" / "pdd", tmp_path / "bin" / "pdd")
+
+    monkeypatch.setattr(installer, "create", racing)
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["reason"]) == (1, "command_changed")
+    assert os.readlink(tmp_path / "bin" / "pdd") == str(second_tool / "bin" / "pdd")
+    assert not (tmp_path / "home" / "current").is_symlink()
+    assert not (tmp_path / "home" / "previous-pdd").exists()
