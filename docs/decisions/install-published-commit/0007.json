@@ -1,0 +1,128 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "install-published-commit",
+  "version": 7,
+  "recorded_at": "2026-12-22T20:18:11+00:00",
+  "base_commit": "1debbedc60a445269c23efdc65e0f93b2730509e",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Review answered by this revision",
+  "content": {
+    "constraints": [
+      "Install from a commit published on GitHub, never from a working copy",
+      "A second run of the same valid commit changes nothing",
+      "Refuse a divergent environment without changing it",
+      "A refusal moves no link",
+      "The launcher that the command will run is run and must work before any link moves",
+      "The decision journal must write and read back a decision when the version has one",
+      "Replace no executable or link of another program; take over only a launcher that a PDD RECORD lists with the same SHA-256, and keep its target",
+      "Restore only to a former target that still exists, is listed by PDD and answers --help",
+      "Remove nothing",
+      "Run on macOS and Linux with the Python standard library"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "scripts/pdd_install.py",
+        "sha256": "f61e33ec16e1ba70f7e50859adec626f2391e592b4fa273a3eaf2e49cb0d47c6"
+      },
+      {
+        "path": "docs/installation.md",
+        "sha256": "4ac50710c702407afe76af08c25d2fe996170393afdcbfb3b1c9442d8cd7b4c7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_install_script.py",
+        "sha256": "ef954ce8e083511189f82b16b3afe5495334b65867af49196effa9d209c99dc8"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_install_script.py",
+        "result": "passed",
+        "summary": "16 passed with Python 3.13.5 on macOS. The 9 regressions added after reviews A and B fail with the script of 8119e08b and pass at 1debbedc.",
+        "premises_sha256": "47a0f1d9637b0fbc7c8394d649833990fbb27b6d3508c7a045346e6a2bd30b77"
+      },
+      {
+        "command": "python -m pytest",
+        "result": "passed",
+        "summary": "652 passed on the candidate before the guide pin.",
+        "premises_sha256": "47a0f1d9637b0fbc7c8394d649833990fbb27b6d3508c7a045346e6a2bd30b77"
+      },
+      {
+        "command": "/usr/bin/python3 -I scripts/pdd_install.py with --python Python 3.13, a temporary --home and a --bin holding a relative link to the real uv-tool pdd 0.1.0: c0315e82, c0315e82, ad2a1f4d, c0315e82, a truncated RECORD on the inactive c0315e82 copy, the original RECORD, then --restore-command",
+        "result": "passed",
+        "summary": "installed verified, unchanged verified, installed absent, activated verified; files_unrecorded with current still on ad2a1f4d; activated verified; restored, with the relative link back byte for byte and the 0.1.0 help listed.",
+        "premises_sha256": "47a0f1d9637b0fbc7c8394d649833990fbb27b6d3508c7a045346e6a2bd30b77"
+      },
+      {
+        "command": "Guide block of docs/installation.md as written, with a new HOME, the real HOME, and without --python",
+        "result": "passed",
+        "summary": "installed with journal verified; unchanged with journal verified; refused python_too_old.",
+        "premises_sha256": "47a0f1d9637b0fbc7c8394d649833990fbb27b6d3508c7a045346e6a2bd30b77"
+      },
+      {
+        "command": "Linux run",
+        "result": "not_run",
+        "summary": "No Linux machine was used; the script relies on the POSIX bin and lib/python*/site-packages layout of venv.",
+        "premises_sha256": "47a0f1d9637b0fbc7c8394d649833990fbb27b6d3508c7a045346e6a2bd30b77"
+      }
+    ],
+    "links": [
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7965986464"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966069205"
+      }
+    ],
+    "state": "accepted",
+    "title": "Install each published commit with scripts/pdd_install.py in its own checked environment",
+    "problem": "Projects need a pdd command that serves the rule and the decision journal. On the pilot machine, ~/.local/bin/pdd was PDD 0.1.0 installed as a uv tool from the adopter-pdd skill wheel, without rule or decision, and it came first on PATH.",
+    "options": [
+      {
+        "title": "Versioned script: one checked environment per commit, a current link and a command link",
+        "chosen": true,
+        "reason": "The script is fetched at a commit that contains it and is tested. An existing folder is checked against pip's origin, every RECORD hash, the coverage of the pdd and pdd_mcp packages and bin/pdd by RECORD, a run of bin/pdd rule --sha256 and, when present, a decision written and read back in a temporary folder. A valid folder is reused unchanged and a divergent one is refused before any link moves. Update and rollback move current, and current is put back if the command link cannot be written. The command link is created, kept, taken over from a launcher listed by another PDD's RECORD with its target written to previous-pdd, or left alone; --restore-command gives it back only to a target that still works. The script is 267 lines, above the usual 200, so that it stays one file to download."
+      },
+      {
+        "title": "Commands to copy from the documentation",
+        "chosen": false,
+        "reason": "They cannot be tested in the repository, refused a second run of the same commit, and each consumer would keep its own copy."
+      },
+      {
+        "title": "uv tool install --force of the pdd package",
+        "chosen": false,
+        "reason": "It replaces the existing uv environment instead of keeping it, needs uv on every machine, and does not check the rule digest before the command changes."
+      },
+      {
+        "title": "pip install --user",
+        "chosen": false,
+        "reason": "It mixes PDD with the user's packages and keeps a single version, so there is no rollback without reinstalling."
+      },
+      {
+        "title": "Put the environment's bin folder first on PATH",
+        "chosen": false,
+        "reason": "That folder also contains python and pip, which would shadow the user's interpreters, and programs that do not read shell profiles would still run the old command."
+      },
+      {
+        "title": "Editable installation from a working copy",
+        "chosen": false,
+        "reason": "The command would follow local, possibly unpublished changes instead of a commit others can check."
+      }
+    ],
+    "before": "At 8119e08b, a command_changed refusal moved current; a launcher without execute permission, a RECORD truncated before decision_store.py and relative --home and --bin each ended with exit 0 and an unusable command or journal; a pdd beside a PDD environment was taken over; --restore-command pointed at a target that was gone. The guide downloaded the installer from 6b479d89 and decision v2 said both commits were the same.",
+    "after_expected": "Each of those cases is refused with current and the command unchanged, or gives a working absolute link. The guide block run as written installs c0315e82 with journal verified, and reports unchanged on the pilot machine.",
+    "after_observed": "On 2026-12-22 on the pilot machine with the installer of 1debbedc: the guide block run as written with a new HOME gave installed, journal verified, and pdd rule --sha256 printed 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0; the downloaded script had SHA-256 f61e33ec16e1ba70f7e50859adec626f2391e592b4fa273a3eaf2e49cb0d47c6 like 1debbedc:scripts/pdd_install.py. On the real home it gave unchanged and a login shell found ~/.local/bin/pdd printing the same digest. Without --python, Apple python3 gave python_too_old.",
+    "consequences": "Programs that call pdd by name receive the published version when ~/.local/bin is on their PATH. The adopter-pdd skill is not affected because it runs its own wheel. Each installation needs the expected rule digest of its commit and runs PDD several times, including one decision written in a temporary folder that is then discarded. A folder left by a failed installation is refused until a person removes it, and folders of former versions stay until a person removes them. --restore-command uninstalls nothing."
+  }
+}
