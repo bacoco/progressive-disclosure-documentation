@@ -6,10 +6,17 @@ Python's standard library to run, `git`, and a Python 3.11 or later for PDD.
 Each commit gets its own virtual environment under `--home`, and the link
 `current` names the active one. It removes nothing.
 
+`INSTALLER` is a commit that contains the script and `COMMIT` is the PDD to
+install. They are separate: the script first appeared after
+`c0315e82`. The script itself runs on Python 3.9 or later. `--python` names
+the Python 3.11 or later used for PDD. On macOS, `python3` from Apple is 3.9, so name
+another one such as `python3.13`. Without it, the result is `python_too_old`.
+
 ```sh
+INSTALLER=6b479d89ade4c99a341c4e1a54cf882887d56196
 COMMIT=c0315e82f8253e47af927d84b4ce79be60c8f5d2
-curl -fsSLo pdd_install.py "https://raw.githubusercontent.com/bacoco/progressive-disclosure-documentation/$COMMIT/scripts/pdd_install.py"
-python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0
+curl -fsSLo pdd_install.py "https://raw.githubusercontent.com/bacoco/progressive-disclosure-documentation/$INSTALLER/scripts/pdd_install.py"
+python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0 --python python3.13
 ```
 
 | Option | Meaning | Default |
