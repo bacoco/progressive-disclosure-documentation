@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Mapping
 from pathlib import Path
 
-from pdd.recovery import close_folder, former_name, open_folder
+from pdd.recovery import close_folder, open_folder
 from pdd.resources import message
 
 _UNSUPPORTED = {errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL, errno.ENOSYS}
@@ -121,7 +121,7 @@ def _exchange_all(before: Mapping[Path, bytes | None], staged: Mapping[Path, Pat
 
 def replace_files(
     before: Mapping[Path, bytes | None], after: Mapping[Path, bytes | None], *,
-    rewrite: bool = False, recovery: Path | None = None,
+    rewrite: bool = False, recovery: Path | None = None, names: Mapping[Path, str] | None = None,
 ) -> dict[Path, Path]:
     changed = [path for path in after if rewrite or after[path] != before[path]]
     staged: dict[Path, Path] = {}
@@ -134,11 +134,12 @@ def replace_files(
     for path in changed:
         if path.exists() and not os.access(path, os.W_OK):
             raise PermissionError(errno.EACCES, message("error.write.read_only"), str(path))
-    made = open_folder(recovery, {former_name(path): [before[path], after[path]] for path in changed}) if recovery else []
+    kept = {path: f"{(names or {}).get(path, path.name)}.former" for path in changed}
+    made = open_folder(recovery, {kept[path]: [before[path], after[path]] for path in changed}) if recovery else []
     expected = after
     try:
         for path in changed:
-            staged[path] = _stage(path, after[path], made[-1] / former_name(path) if recovery else _beside(path))
+            staged[path] = _stage(path, after[path], made[-1] / kept[path] if recovery else _beside(path))
         _exchange_all(before, staged, exposed)
         expected = before
     finally:

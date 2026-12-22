@@ -202,9 +202,11 @@ Two guarantees apply, because the files do not have the same author.
 - **Instructions belong to people.** PDD never removes a file that held them. A
   program can keep a former file open for any length of time, so the former file is
   kept as long as the project owner wants.
-- **Maps, receipts and the index belong to PDD.** An edit made at any moment up to the
-  exchange is kept and the command stops. The former version holds only text that PDD
-  can generate again, so it is then removed.
+- **Maps and receipts belong to PDD, but people can still write to them.** An edit made
+  at any moment up to the exchange is kept and the command stops. Since 0.3.3 the former
+  version is kept under `.pdd/recovery-generated/` like an instruction file, and the
+  next run that writes pages removes it only if nothing was written to it. Files
+  written by `inventory`, `review` and `index` are not kept.
 
 `safe_write.py` applies them to every file that PDD replaces or removes:
 
@@ -250,6 +252,17 @@ A longer delay was rejected, because it only moves the limit. Keeping every form
 map was rejected too: the folder would grow at each run with text that PDD can
 generate again.
 
+Review B of `68f7042` showed that this left a late write to a page lost. A program
+opened `docs/pdd/INDEX.md` to append, a README changed the map, `map` ran, and the
+program wrote through the descriptor it held. The command returned 0 and the text
+was gone once the file was closed. 0.3.3 keeps former pages and receipts in
+`.pdd/recovery-generated/`, and the next run that writes pages removes the folders
+of earlier runs whose files all match their recorded digest. The folder therefore
+holds the pages of the last run and the ones that need a person. A program that keeps
+a page open across two runs and writes after the second one still loses its text.
+Writing pages in place was rejected for the reason given above. Keeping them forever
+was rejected because the folder would grow at each run.
+
 `2ba3376` compared both instruction files first and replaced them afterwards. An
 edit of the second file between the two operations was lost and the command
 reported success. It also protected instructions only: a file that shared content
@@ -287,7 +300,8 @@ the package is published on an index, prepare that page as a separate publicatio
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
 one was 0.2.4, because 0.2.0 to 0.2.3 name earlier candidates. The decision journal,
-which is built on it, uses 0.3.1, and the corrections after it use 0.3.2. The package version and the rule version are independent: the rule
+which is built on it, uses 0.3.1, and the corrections after it use 0.3.2, then 0.3.3
+after review B of `68f7042`. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source
@@ -328,11 +342,13 @@ here:
 - Each file is exchanged atomically, but not the group. If the process is killed, some
   files can be new and the former ones can remain in hidden `.tmp` files. A second
   run completes the work and leaves those files.
-- A program that opened a generated map or receipt before the exchange and writes to it
-  afterwards writes to a removed file. Instructions do not have this limit.
-- A write to a former instruction file after the end of the command is announced by the
-  next command, not at once. Files kept by 0.2.4 and 0.3.1 have no digest, so later
-  writes to them are not announced, and their former ignore file is not changed.
+- A program that keeps a generated page or receipt open across two runs that write
+  pages, and writes after the second one, writes to a removed file. Files written by
+  `inventory`, `review` and `index` have this limit after one run. Instructions do not.
+- A write to a former file after the end of the command is announced by the next
+  command, not at once. Files kept by 0.2.4 and 0.3.1 have no digest. Since 0.3.3 they
+  are announced until a person moves them, whether or not anything was written to them,
+  and their former ignore file is not changed.
 - `git add --force` and other version control systems can still include kept files.
 - The digest has not been verified on a second host by this work. GitHub Actions
   was disabled on this repository on 2026-12-22.

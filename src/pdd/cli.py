@@ -59,7 +59,7 @@ def _written(command: str, inventory: Inventory, out: str, **shown: object) -> i
         print(f"pdd {command}: {error}", file=sys.stderr)
         return 2
     print(json.dumps({**shown, **stats}, indent=2))
-    return 0
+    return _unfinished(stats)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -121,8 +121,13 @@ def cmd_decision(args: argparse.Namespace) -> int:
 
 
 def cmd_map(args: argparse.Namespace) -> int:
-    print(json.dumps(map_project(args.repo), indent=2))
-    return 0
+    try:
+        result = map_project(args.repo)
+    except (OSError, ValueError) as error:
+        print(f"pdd map: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return _unfinished(result)
 
 
 def cmd_generate(args: argparse.Namespace) -> int:

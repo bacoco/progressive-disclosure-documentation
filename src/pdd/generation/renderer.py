@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
+from datetime import date
 from pathlib import Path
 
 from pdd.artifacts.disclosure import build_disclosure_contract
@@ -11,6 +11,7 @@ from pdd.generation.navigation import page_hashes, tree_pages, verify_owned_page
 from pdd.generation.planner import selected_sources
 from pdd.generation.templates import architecture_page, index_page, sources_page
 from pdd.inventory.models import Inventory
+from pdd.recovery import GENERATED, prune, to_recover
 from pdd.safe_write import read, replace_files
 
 
@@ -23,16 +24,17 @@ def _summary_pages(inventory: Inventory, generated_at: str | None) -> dict[str, 
     }
 
 
-def _recognised(out: Path, inventory: Path) -> dict[str, str]:
+def _recognised(out: Path, artifacts: Path) -> dict[str, str]:
     try:
-        former = Inventory.from_dict(json.loads(inventory.read_text(encoding="utf-8")))
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        former = Inventory.from_dict(json.loads((artifacts / "inventory.json").read_text(encoding="utf-8")))
+        written = json.loads((artifacts / "manifest.json").read_text(encoding="utf-8"))["generated_at"]
+        days = {date.fromtimestamp(written - delay).isoformat() for delay in (0, 60)}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return {}
     found = {}
     for name in ("INDEX.md", "sources.md", "architecture.md"):
         content = (out / name).read_bytes() if (out / name).is_file() else b""
-        dated = re.search(rb"^timestamp: (\S+)$", content, re.MULTILINE)
-        if dated and _summary_pages(former, dated[1].decode("utf-8", "replace"))[name].encode("utf-8") == content:
+        if any(_summary_pages(former, day)[name].encode("utf-8") == content for day in days):
             found[name] = hashlib.sha256(content).hexdigest()
     return found
 
@@ -58,7 +60,7 @@ def generate_docs(
     receipts = [pdd_dir / name for name in ("inventory.json", "source-map.json", "manifest.json", "disclosure.json")]
     before = {path: read(path) for path in (*paths.values(), *receipts)}
     stale = verify_owned_pages(out, manifest_path, docs, portable=artifact_dir is not None,
-                               recognised=_recognised(out, pdd_dir / "inventory.json"))
+                               recognised=_recognised(out, pdd_dir))
     source_paths = [source.path for source in sources]
     source_map = {
         "schema": "pdd.source_map.v1",
@@ -90,7 +92,12 @@ def generate_docs(
     after.update((path, json.dumps(payload, indent=2).encode("utf-8")) for path, payload in zip(receipts, payloads))
     for path in (*paths.values(), *receipts):
         path.parent.mkdir(parents=True, exist_ok=True)
-    replace_files({**before, **stale}, {**after, **dict.fromkeys(stale)})
+    generated = pdd_dir / GENERATED.name
+    former = replace_files({**before, **stale}, {**after, **dict.fromkeys(stale)}, recovery=generated,
+                           names={path: path.relative_to(out).as_posix() for path in (*paths.values(), *stale)})
+    if former:
+        prune(generated, generated / next(iter(former.values())).relative_to(generated).parts[0])
     (pdd_dir / "overrides.jsonl").touch(exist_ok=True)
     (pdd_dir / "stale-removals.jsonl").touch(exist_ok=True)
-    return {"documents": sorted(docs), "sources": len(sources), "pdd_dir": str(pdd_dir)}
+    return {"documents": sorted(docs), "sources": len(sources), "pdd_dir": str(pdd_dir),
+            "to_recover": to_recover(pdd_dir.parent, pdd_dir)}

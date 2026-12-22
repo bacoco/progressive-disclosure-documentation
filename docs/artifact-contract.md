@@ -55,6 +55,11 @@ their author, stays out of Git and must not be read or published by consumers. E
 replacement has its own folder with a `.gitignore`, the kept `*.former` files and
 `expected.json`, the SHA-256 of the former and new text of each file.
 
+`recovery-generated/` is not an artifact either. Added in 0.3.3, it has the same
+layout for pages and receipts, and keeps each page at its path below the output
+folder, such as `tree/src/INDEX.md.former`. A later run removes folders whose files
+all match `expected.json`. Consumers that copy `.pdd/` must leave both folders out.
+
 ## Repository navigation
 
 `pdd init` and `pdd map` produce `docs/pdd/tree/INDEX.md` and short branch

@@ -45,14 +45,14 @@ def test_plan_and_map_leave_rules_untouched_and_check_detects_stale_pages(tmp_pa
     assert "source.py" in capsys.readouterr().out
 
 
-def test_map_refuses_a_link_to_a_human_file(tmp_path):
+def test_map_refuses_a_link_to_a_human_file(capsys, tmp_path):
     out = tmp_path / "docs/pdd"
     out.mkdir(parents=True)
     human = tmp_path / "README.md"
     human.write_text("Do not change me.\n")
     (out / "INDEX.md").symlink_to(human)
-    with pytest.raises(ValueError, match="Linked generated path"):
-        main(["map", "--repo", str(tmp_path)])
+    assert main(["map", "--repo", str(tmp_path)]) == 2
+    assert "Linked generated path" in capsys.readouterr().err
     assert human.read_text() == "Do not change me.\n"
 
 
@@ -62,17 +62,13 @@ def test_project_commands_leave_an_existing_human_index_untouched(tmp_path, caps
     out.mkdir(parents=True)
     index = out / "INDEX.md"
     index.write_text("# Maintained by the project owner.\n")
-    if command == "init":
-        assert main(["init", "--repo", str(tmp_path)]) == 2
-        assert "INDEX.md" in capsys.readouterr().err
-    else:
-        with pytest.raises(ValueError, match="INDEX.md"):
-            main([command, "--repo", str(tmp_path)])
+    assert main([command, "--repo", str(tmp_path)]) == 2
+    assert "INDEX.md" in capsys.readouterr().err
     assert index.read_text() == "# Maintained by the project owner.\n"
     assert not (tmp_path / "AGENTS.md").exists()
 
 
-def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
+def test_copied_receipt_allows_refresh_in_another_git_clone(capsys, tmp_path):
     first, second = tmp_path / "origin", tmp_path / "clone"
     first.mkdir()
 
@@ -92,8 +88,8 @@ def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
     extra.parent.mkdir()
     extra.write_text("pass\n")
 
-    with pytest.raises(ValueError, match="INDEX.md"):
-        main(["map", "--repo", str(second)])
+    assert main(["map", "--repo", str(second)]) == 2
+    assert "INDEX.md" in capsys.readouterr().err
     shutil.copytree(first / ".pdd", second / ".pdd", dirs_exist_ok=True)
     assert main(["map", "--repo", str(second)]) == 0
     assert main(["check", "--repo", str(second)]) == 0
@@ -102,12 +98,12 @@ def test_copied_receipt_allows_refresh_in_another_git_clone(tmp_path):
 
     index = out / "tree/INDEX.md"
     index.write_text("# My edited page\n")
-    with pytest.raises(ValueError, match="tree/INDEX.md"):
-        main(["map", "--repo", str(second)])
+    assert main(["map", "--repo", str(second)]) == 2
+    assert "tree/INDEX.md" in capsys.readouterr().err
     assert index.read_text() == "# My edited page\n"
 
 
-def test_map_removes_owned_branch_that_git_now_ignores(tmp_path):
+def test_map_removes_owned_branch_that_git_now_ignores(capsys, tmp_path):
     subprocess.run(["git", "-C", tmp_path, "init", "-q"], check=True)
     notes = tmp_path / "notes"
     notes.mkdir()
@@ -122,8 +118,8 @@ def test_map_removes_owned_branch_that_git_now_ignores(tmp_path):
     (tmp_path / ".gitignore").write_text("notes/\n")
     generated = old_page.read_text()
     old_page.write_text("# A manually edited branch note\n")
-    with pytest.raises(ValueError, match="tree/notes/INDEX.md"):
-        main(["map", "--repo", str(tmp_path)])
+    assert main(["map", "--repo", str(tmp_path)]) == 2
+    assert "tree/notes/INDEX.md" in capsys.readouterr().err
     assert old_page.read_text() == "# A manually edited branch note\n"
     old_page.write_text(generated)
 

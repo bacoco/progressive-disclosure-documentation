@@ -78,8 +78,10 @@ required filesystem layout, private Home Repo, chatbot or Graphify installation.
 - `convert`: convert existing docs into PDD-shaped documentation.
 - `update`: regenerate only the PDD surfaces from current evidence.
 
-  These three commands replace a page only if PDD can prove that it generated it and that
-  nobody edited it. Otherwise they write nothing, name the page and exit with 2.
+  These three commands, `init` and `map` replace a page only if PDD can prove that it
+  generated it and that nobody edited it. Otherwise they write nothing, name the page and
+  exit with 2. A page from a version that recorded no page hashes is recognised only if the
+  former inventory and the date of the former manifest produce it byte for byte.
 - `review`: produce coverage, grounding, and regression receipts.
 - `index`: build a local SQLite FTS index for consumers such as chat apps. It includes Markdown
   pages in subdirectories, identified by their path relative to `--docs`.
@@ -109,7 +111,7 @@ lowercase hexadecimal. `--repo` reports a status as JSON without writing:
 | `regle_non_reliee` | The rule is present, but the project does not load it for Claude Code | 1 |
 
 Exit code 2 means the command could not run or refused to write: PDD did not change
-the instructions. Exit code 3 is described below. `--install` adds
+the instructions or the pages. Exit code 3 is described below. `--install` adds
 the rule after existing instructions or replaces an unchanged earlier version. It
 writes only if the complete result would be `regle_a_jour`, and never overwrites a
 section edited by hand. `pdd init` leaves existing PDD sections alone and reports
@@ -124,12 +126,21 @@ The former version of each replaced instruction file stays in its own folder und
 create this folder, it replaces nothing. A program that had the file open writes to
 the kept file. PDD never deletes these files. Remove them when you no longer need them.
 
-Exit code 3 from `init` or `rule --install` means that the instructions are in place
-and something still needs you. The JSON result is complete. `to_recover` lists kept
-files that hold text written after the replacement. Compare them with the current
-files, then move or remove them. Until then, each run reports them and exits with 3,
-and `pdd rule --repo` lists them. `error` says why the command could not finish after
-replacing the instructions.
+Pages and receipts replaced by `init`, `map`, `generate`, `convert` and `update` are
+kept the same way under `.pdd/recovery-generated/`, with their path below the output
+folder. The next run that writes pages removes the folders of earlier runs whose files
+all still have the recorded content. A folder with any other file stays.
+
+Exit code 3 from `init`, `rule --install`, `map`, `generate`, `convert` or `update`
+means that the files are in place and something still needs you. `to_recover` lists
+kept files that hold text written after the replacement, and copies that have no
+record proving the opposite: copies named `NAME.<32 hexadecimal digits>` left directly
+in `.pdd/recovery/` by 0.2.4 and 0.3.1, and `.former` files that their folder's
+`expected.json` does not list. Compare them with the current files, then move or
+remove them. Until then, each run reports them and exits with 3, and
+`pdd rule --repo` lists them without changing its own exit code. `error` says why
+`init` or `rule --install` could not finish after replacing the instructions. In that
+case the result has no `rule` or `to_recover`, and the next run reports them.
 
 To check one instruction file, such as a user profile, run:
 
@@ -168,6 +179,7 @@ PDD writes machine-readable artifacts under `.pdd/`:
 ```text
 .pdd/
   recovery/
+  recovery-generated/
   inventory.json
   source-map.json
   manifest.json

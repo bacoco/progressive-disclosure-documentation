@@ -186,27 +186,27 @@ def test_an_inventory_can_still_be_written_to_a_device(tmp_path):
     assert main(["inventory", "--repo", str(tmp_path), "--out", "/dev/null"]) == 0
 
 
-def test_a_page_edited_while_the_map_is_written_is_kept(tmp_path, system, swaps):
+def test_a_page_edited_while_the_map_is_written_is_kept(capsys, tmp_path, system, swaps):
     (tmp_path / "a.py").write_text("x = 1\n")
     assert main(["map", "--repo", str(tmp_path)]) == 0
     swaps.before.append(lambda call, path: path.name == "sources.md" and EDITS["append"](path))
     (tmp_path / "b.py").write_text("y = 1\n")
     manifest = (tmp_path / ".pdd/manifest.json").read_bytes()
-    with pytest.raises(ValueError, match="sources.md"):
-        main(["map", "--repo", str(tmp_path)])
+    assert main(["map", "--repo", str(tmp_path)]) == 2
+    assert "sources.md" in capsys.readouterr().err
     assert (tmp_path / "docs/pdd/sources.md").read_text().endswith("Ajout\n")
     assert (tmp_path / ".pdd/manifest.json").read_bytes() == manifest
 
 
-def test_an_obsolete_page_edited_at_the_last_moment_is_not_removed(tmp_path, system, swaps):
+def test_an_obsolete_page_edited_at_the_last_moment_is_not_removed(capsys, tmp_path, system, swaps):
     (tmp_path / "notes").mkdir()
     (tmp_path / "notes/a.py").write_text("x = 1\n")
     assert main(["map", "--repo", str(tmp_path)]) == 0
     (tmp_path / "notes/a.py").unlink()
     page = tmp_path / "docs/pdd/tree/notes/INDEX.md"
     swaps.before.append(lambda call, path: path == page and EDITS["append"](path))
-    with pytest.raises(ValueError, match="INDEX.md"):
-        main(["map", "--repo", str(tmp_path)])
+    assert main(["map", "--repo", str(tmp_path)]) == 2
+    assert "INDEX.md" in capsys.readouterr().err
     assert page.read_text().endswith("Ajout\n")
 
 

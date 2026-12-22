@@ -248,12 +248,30 @@ def test_other_files_in_the_recovery_folder_are_not_reported(tmp_path, capsys):
     folder = kept(tmp_path)["AGENTS.md"].parent
     (folder / "note.txt").write_text("À garder\n")
     (tmp_path / FOLDER / "CLAUDE.md.0123456789abcdef").write_text("Ancienne version\n")
-    for number, text in enumerate(["", '["AGENTS.md.former"]', "{"]):
+    (tmp_path / FOLDER / "notes").mkdir()
+    (tmp_path / FOLDER / "notes/lire.txt").write_text("Texte\n")
+    assert run(capsys, ["init"], tmp_path)[0] == 0
+
+
+@pytest.mark.parametrize("command", [*COMMANDS, ["map"]])
+def test_copies_without_a_reliable_receipt_are_reported(tmp_path, capsys, command):
+    project(tmp_path, agents="Moi\n")
+    assert run(capsys, ["init"], tmp_path)[0] == 0
+    copies = [tmp_path / FOLDER / f"CLAUDE.md.{'0123456789abcdef' * 2}"]
+    copies[0].write_text("Ajout tardif\n")
+    for number, text in enumerate(["", '["AGENTS.md.former"]', "{", "{}", None]):
         other = tmp_path / FOLDER / f"autre{number}"
         other.mkdir()
-        (other / "expected.json").write_text(text)
-        (other / "AGENTS.md.former").write_text("Texte\n")
-    assert run(capsys, ["init"], tmp_path)[0] == 0
+        if text is not None:
+            (other / "expected.json").write_text(text)
+        copies.append(other / "AGENTS.md.former")
+        copies[-1].write_text("Texte\n")
+    code, result = run(capsys, command, tmp_path)
+    assert (code, result["to_recover"]) == (3, names(tmp_path, copies))
+    assert run(capsys, ["rule"], tmp_path)[1]["to_recover"] == names(tmp_path, copies)
+    for copy in copies:
+        copy.rename(tmp_path / f"repris-{copy.parent.name}-{copy.name}")
+    assert run(capsys, command, tmp_path)[0] == 0
 
 
 def test_a_replaced_older_rule_keeps_the_former_file(tmp_path, capsys, monkeypatch):
