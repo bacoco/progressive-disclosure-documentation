@@ -1,0 +1,65 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "secret-write-refusal",
+  "version": 1,
+  "recorded_at": "2026-12-22T10:36:06+00:00",
+  "base_commit": "0200b87b4f2de9b3c6c7fd6d66c05ec001dd6e1d",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/secret_guard.py",
+        "sha256": "f6fb8a6494066ba53c9d8e605a1eb6c7c21ef19e917011fddb1f3592568488dc"
+      },
+      {
+        "path": "src/pdd/resources/secret-patterns.json",
+        "sha256": "3935a13de9c936862765efa3ecea25d94acf779ca92183bc7670ba3e4f4ee32f"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "ce4a08ba91199ca5ec7041d8ef239dfbc2f88a10a10a2771d0e23c3bf4ea4b06"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "65 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "feadafb86f97957f8f481744e2a980780cba45c640cef6ceb06c74a2970013e5"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Refuse a write that looks like a secret and mask it when read",
+    "problem": "A secret committed in a decision remains in Git history.",
+    "options": [
+      {
+        "title": "Refuse the write, and mask values already present in files",
+        "chosen": true,
+        "reason": "Nothing reaches the disk, the author sees which field to correct, and output does not spread an existing secret."
+      },
+      {
+        "title": "Mask the value and save the rest",
+        "chosen": false,
+        "reason": "The author would not know that the recorded text differs from the submitted text."
+      },
+      {
+        "title": "External scanner",
+        "chosen": false,
+        "reason": "It would add a dependency and an installation step to a local tool."
+      }
+    ],
+    "before": "No filter existed.",
+    "after_expected": "Recognised secrets are neither written nor repeated in errors.",
+    "after_observed": "Eight kinds of fictional secrets were refused in two fields without appearing in the error.",
+    "consequences": "Patterns can miss a secret or refuse harmless text. They are kept in a separate file. Masked output does not clean an existing file or Git history."
+  }
+}

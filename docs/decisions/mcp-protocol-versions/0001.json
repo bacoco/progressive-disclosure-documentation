@@ -1,0 +1,71 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "mcp-protocol-versions",
+  "version": 1,
+  "recorded_at": "2026-12-22T10:36:05+00:00",
+  "base_commit": "0200b87b4f2de9b3c6c7fd6d66c05ec001dd6e1d",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd_mcp/server.py",
+        "sha256": "5f4a11c9990849524ea7fd85ea2d94e065995e5ae7e397ec67cd7168d68be1d5"
+      },
+      {
+        "path": "src/pdd_mcp/protocol.json",
+        "sha256": "393695c7254c1070e8b829d162a25c2428151bd6f0201e48a07b8b15893dbe9c"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_mcp_cli.py",
+        "sha256": "9611a9316f8ee3d8566eae067fe2fdb9692a02ac9331a4e2e1fb421b616bdf13"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_mcp_cli.py",
+        "result": "passed",
+        "summary": "10 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "c1b6a2403dd2d807867645f7edf4599c7f35b0c1be3ded78d378f1f3d6ff3155"
+      },
+      {
+        "command": "Official MCP Python SDK clients 2.4.0 and 1.30.0 over stdio",
+        "result": "passed",
+        "summary": "Discovery or handshake, tool list, one result and one refusal succeeded with each client. This check is not part of the repository tests.",
+        "premises_sha256": "c1b6a2403dd2d807867645f7edf4599c7f35b0c1be3ded78d378f1f3d6ff3155"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Serve current MCP clients and clients using the older handshake",
+    "problem": "The current protocol, 2026-07-28, removed the initialize handshake that existing clients still use.",
+    "options": [
+      {
+        "title": "Support both",
+        "chosen": true,
+        "reason": "The specification allows it on one process. It keeps current and older clients working."
+      },
+      {
+        "title": "Only 2026-07-28",
+        "chosen": false,
+        "reason": "Clients that start with initialize would fail."
+      },
+      {
+        "title": "Only the older handshake",
+        "chosen": false,
+        "reason": "Clients that support only the current protocol would fail."
+      }
+    ],
+    "before": "No server existed.",
+    "after_expected": "Both generations of official clients list and call the tools.",
+    "after_observed": "Official Python SDK 2.4.0 negotiated 2026-07-28 and SDK 1.30.0 negotiated 2025-11-25. Both listed six tools and received a result and a refusal.",
+    "consequences": "Version 2025-03-26 is not offered because it requires batch requests. Such a client is offered 2025-11-25."
+  }
+}

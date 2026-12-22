@@ -1,0 +1,65 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "freshness-from-current-files",
+  "version": 1,
+  "recorded_at": "2026-12-22T10:36:05+00:00",
+  "base_commit": "0200b87b4f2de9b3c6c7fd6d66c05ec001dd6e1d",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "c32a915c76cc38a2d5b0ebb1326bcc363d05e1903f89fb208db1744169b75c60"
+      },
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "6eb0b1af7cc33418248cce8892993c7015520fb615776879c5d4c98daec93eac"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "ce4a08ba91199ca5ec7041d8ef239dfbc2f88a10a10a2771d0e23c3bf4ea4b06"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "65 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "a3a8279ad1b6e94bece1892c5d2343a00be8add0994cc99c4a474122f05ba4d9"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Compute freshness at each read from fingerprinted files",
+    "problem": "A stored status stays valid on paper after the code it relies on has changed.",
+    "options": [
+      {
+        "title": "Compare recorded fingerprints with current files at each read",
+        "chosen": true,
+        "reason": "The result follows the worktree being read, including uncommitted changes. Files contain no status that a direct reader could mistake for current."
+      },
+      {
+        "title": "Store the status in the record",
+        "chosen": false,
+        "reason": "It becomes false as soon as a source changes without the tool."
+      },
+      {
+        "title": "Compare commit dates",
+        "chosen": false,
+        "reason": "Dates do not show uncommitted changes or whether the relevant file changed."
+      }
+    ],
+    "before": "No freshness information existed for decisions.",
+    "after_expected": "A changed premise or older evidence asks for a new examination.",
+    "after_observed": "Changing or deleting a source, changing only a title, and renewing sources without evidence all returned the review status.",
+    "consequences": "Any byte change in a source asks for review, even when it is unrelated to the decision. A valid status does not prove that the decision is right."
+  }
+}

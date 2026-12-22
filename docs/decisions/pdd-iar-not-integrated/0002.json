@@ -1,0 +1,51 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "pdd-iar-not-integrated",
+  "version": 2,
+  "recorded_at": "2026-12-22T10:36:07+00:00",
+  "base_commit": "0200b87b4f2de9b3c6c7fd6d66c05ec001dd6e1d",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [],
+    "tests": [],
+    "evidence": [
+      {
+        "command": "PDD-IAR test suite",
+        "result": "not_run",
+        "summary": "Not run. The conclusion comes from reading its source.",
+        "premises_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep PDD-IAR as an external consumer",
+    "problem": "PDD-IAR had to be examined before deciding whether the journal should use it.",
+    "options": [
+      {
+        "title": "Do not integrate it",
+        "chosen": true,
+        "reason": "At commit e83d562c it reads generated artifacts to answer questions. It neither writes decisions nor reads the SQLite index, and its installation notes still refer to a former PDD branch."
+      },
+      {
+        "title": "Use it for decision search",
+        "chosen": false,
+        "reason": "Its term scoring targets source files and would duplicate the existing full-text search."
+      }
+    ],
+    "before": "Its fit with the journal was unknown.",
+    "after_expected": "The journal has no dependency on PDD-IAR.",
+    "after_observed": "Source reading only. PDD-IAR was not installed and its tests were not run.",
+    "consequences": "Reconsider if it starts to consume decision records."
+  }
+}

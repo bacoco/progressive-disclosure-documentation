@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "journal-one-file-per-version",
+  "version": 1,
+  "recorded_at": "2026-12-22T10:36:04+00:00",
+  "base_commit": "0200b87b4f2de9b3c6c7fd6d66c05ec001dd6e1d",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [
+      "Files are versioned in Git",
+      "No new dependency",
+      "Readers never see a partial file"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "6eb0b1af7cc33418248cce8892993c7015520fb615776879c5d4c98daec93eac"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "ce0e2bf67790485da336284c08641751b710599cadc38f10ac3390693342fde8"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "ce4a08ba91199ca5ec7041d8ef239dfbc2f88a10a10a2771d0e23c3bf4ea4b06"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "65 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "361b8733164c476bb33017467a89d56ad3442eab80b44b37dfcd2eb91d86b022"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Store each version of a decision in its own file",
+    "problem": "Several people and agents can revise the same decision at once. No version may be overwritten silently.",
+    "options": [
+      {
+        "title": "One immutable file per version, created exclusively",
+        "chosen": true,
+        "reason": "Creating version N+1 fails if it exists, so the file system selects one writer. History cannot be rewritten by the tool, and Git reports a conflict when two branches add the same version."
+      },
+      {
+        "title": "One JSON file per decision with a lock",
+        "chosen": false,
+        "reason": "It rewrites the whole history at each change. The standard library has no portable file lock, and a lock file can survive a crash."
+      },
+      {
+        "title": "One JSON Lines file for the project",
+        "chosen": false,
+        "reason": "Unrelated decisions on two branches would conflict at the end of the same file."
+      },
+      {
+        "title": "SQLite database",
+        "chosen": false,
+        "reason": "Changes cannot be reviewed or merged in Git."
+      }
+    ],
+    "before": "No decision storage existed.",
+    "after_expected": "One concurrent writer succeeds and every other writer gets an error without any write.",
+    "after_observed": "With eight threads released together, one write succeeded and seven were refused, for creation and for revision.",
+    "consequences": "Each version repeats the full content. The mutual exclusion comes from exclusive creation, not from a separate lock. A killed process can leave a hidden temporary file."
+  }
+}
