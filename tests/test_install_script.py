@@ -386,3 +386,37 @@ def test_takeover_leaves_a_command_whose_raw_path_is_broken(installer, capsys, t
     code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
     assert (code, result["command"]["state"]) == (3, "foreign")
     assert os.readlink(tmp_path / "bin" / "pdd") == raw
+
+
+def test_home_through_an_alias_and_dotdot_is_created_where_the_system_finds_it(installer, capsys, tmp_path):
+    (tmp_path / "physical" / "child").mkdir(parents=True)
+    os.symlink(tmp_path / "physical" / "child", tmp_path / "alias")
+    home = str(tmp_path / "alias") + "/../home"
+    argv = ["--home", home, "--bin", str(tmp_path / "bin"), "--rule-sha256", RULE, "--commit", FIRST]
+    code = installer.main(argv)
+    first = json.loads(capsys.readouterr().out)
+    assert (code, first["status"]) == (0, "installed")
+    assert (tmp_path / "physical" / "home" / FIRST[:8] / "bin" / "pdd").is_file()
+    assert not (tmp_path / "home").exists()
+    code = installer.main(argv)
+    assert (code, json.loads(capsys.readouterr().out)["status"]) == (0, "unchanged")
+
+
+@pytest.mark.parametrize("origin", ["[]", '{"url": "x", "vcs_info": null}'])
+def test_mistyped_origin_is_refused_as_unreadable(installer, capsys, tmp_path, origin):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    (site_of(tmp_path / "home" / SECOND[:8]) / "pdd-0.3.4.dist-info" / "direct_url.json").write_text(origin, encoding="utf-8")
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["status"], result["reason"]) == (1, "refused", "distribution_unreadable")
+    assert state(tmp_path) == before
+
+
+def test_recreated_command_is_reported_as_activated(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    (tmp_path / "bin" / "pdd").unlink()
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["status"], result["command"]["state"]) == (0, "activated", "linked")
+    assert os.readlink(tmp_path / "bin" / "pdd") == str(tmp_path / "home" / "current" / "bin" / "pdd")

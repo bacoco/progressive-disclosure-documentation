@@ -91,6 +91,8 @@ def check_environment(dest, commit, repository, rule):
         origin = json.loads((info / "direct_url.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise Refused("distribution_unreadable", info)
+    if not isinstance(origin, dict) or not isinstance(origin.get("vcs_info"), dict):
+        raise Refused("distribution_unreadable", info)
     if origin.get("url") != repository or origin.get("vcs_info", {}).get("commit_id") != commit:
         raise Refused("origin_differs", info)
     hashes = recorded(info)
@@ -243,14 +245,15 @@ def install(args):
             raise Refused("python_too_old", Path(args.python))
         args.home.mkdir(parents=True, exist_ok=True)
         try:
-            create(args.python, dest, "pdd @ git+{0}@{1}".format(args.repository, args.commit))
+            physical = Path(os.path.realpath(str(args.home)), name)
+            create(args.python, physical, "pdd @ git+{0}@{1}".format(args.repository, args.commit))
         except (OSError, subprocess.CalledProcessError):
             raise Refused("install_failed", dest)
         journal = check_environment(dest, args.commit, args.repository, args.rule_sha256)
         status = "installed"
     previous = os.readlink(current) if current.is_symlink() else None
     switch(current, name, previous, command, target, plan, former, record)
-    if status == "unchanged" and (previous != name or plan == "take"):
+    if status == "unchanged" and (previous != name or plan in ("take", "create")):
         status = "activated"
     command_state = "foreign" if plan == "foreign" else "linked"
     return {

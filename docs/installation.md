@@ -82,7 +82,7 @@ The script prints one JSON object.
 | `status` | Meaning | Exit code |
 |---|---|---|
 | `installed` | A new environment was created and checked | 0 |
-| `activated` | An installed commit became current, or the command was taken over | 0 |
+| `activated` | An installed commit became current, or the command link was taken over or created | 0 |
 | `unchanged` | Everything was already in place | 0 |
 | `restored` | `--restore-command` gave the command back | 0 |
 | `refused` | `reason` and `path` say why; no link moved | 1 |
