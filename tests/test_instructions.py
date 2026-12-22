@@ -72,6 +72,7 @@ def test_an_inactive_copy_of_the_rule_is_not_the_rule(tmp_path, capsys, form):
     "Lire @AGENTS.md avant tout.\n", "@./AGENTS.md\n", "- @AGENTS.md\n", "Texte\n    @AGENTS.md\n",
     "Un `<!--` puis\n\n@AGENTS.md\n", "Un ` isolé\n\n@AGENTS.md et un ` autre\n", "```\nx\n```\n@AGENTS.md\n",
     "<!-- note -->\n@AGENTS.md\n", "~~~\n```\n~~~\n@AGENTS.md\n",
+    "Un <!--> puis\n@AGENTS.md\n", "Un <!---> puis\n@AGENTS.md\n",
     "- ```\n@AGENTS.md\n", "- a\n\n  ```\n  x\n  ```\n\n@AGENTS.md\n", "Un \\` puis @AGENTS.md et `\n",
     "- a\n\n    @AGENTS.md\n", "``` a ` b\n@AGENTS.md\n",
 ])
@@ -81,7 +82,7 @@ def test_active_imports_are_followed(tmp_path, capsys, claude):
 
 
 @pytest.mark.parametrize("claude", [
-    "`@AGENTS.md`\n", "`un code\n@AGENTS.md`\n", "    @AGENTS.md\n", "1. ~~~\n~~~\n@AGENTS.md\n", "> ```\n````\n@AGENTS.md\n",
+    "`@AGENTS.md`\n", "`un code\n@AGENTS.md`\n", "Un <!--> ` --> x @AGENTS.md `\n", "    @AGENTS.md\n", "1. ~~~\n~~~\n@AGENTS.md\n", "> ```\n````\n@AGENTS.md\n",
     "-\t```\n\t@AGENTS.md\n", "-\n\n    ```\n    @AGENTS.md\n", "# Titre\n    @AGENTS.md\n",
     "Titre\n---\n\t@AGENTS.md\n", "```\nx\n```\n    @AGENTS.md\n", "<!-- x -->\n    @AGENTS.md\n", "moi@AGENTS.md\n", "@\"AGENTS.md\"\n",
     "@AGENTS.md.bak\n", "@.\\AGENTS.md\n", "@" + "a" * 5000 + "\n", "Lire @AGENTS.md.\n",
@@ -164,13 +165,20 @@ HEADINGS = {
     "underlined": "{1}\n---\n",
     "quoted": "> {0}\n",
     "listed": "- {0}\n",
+    "underlined in a quote": "> {1}\n> ===\n",
+    "underlined in a list": "- {1}\n  ---\n",
+    "bold heading": "## **{1}**\n",
+    "bold line": "**{1}**\n",
+    "quoted bold line": "> **{1}**\n",
+    "html": "<h2 id=\"regle\">{1}</h2>\n",
+    "lower case": "## {2}\n",
 }
 
 
 @pytest.mark.parametrize("form", HEADINGS)
 @pytest.mark.parametrize("name", ["agents", "claude"])
 def test_an_older_copy_is_found_however_its_heading_is_written(tmp_path, capsys, form, name):
-    older = HEADINGS[form].format(TITLE, TITLE.removeprefix("## ")) + "\nAncien texte.\n"
+    older = HEADINGS[form].format(TITLE, TITLE.removeprefix("## "), TITLE.removeprefix("## ").lower()) + "\nAncien texte.\n"
     contents = {"agents": RULE, "claude": "@AGENTS.md\n"}
     project(tmp_path, **{**contents, name: contents[name] + "\n" + older})
     before = tree(tmp_path)
@@ -183,7 +191,8 @@ def test_an_older_copy_is_found_however_its_heading_is_written(tmp_path, capsys,
 
 def test_mentioning_the_title_is_not_a_copy(tmp_path, capsys):
     name = TITLE.removeprefix("## ")
-    project(tmp_path, agents=RULE, claude=f"@AGENTS.md\n\nVoir {name}.\n\n- {name}\n\n```\n{TITLE} ##\n```\n")
+    project(tmp_path, agents=RULE, claude=f"@AGENTS.md\n\nVoir {name}.\n\n- {name}\n---\n\n> {name}\n---\n\n"
+                                                      f"Une **{name}** en gras.\n\n```\n{TITLE} ##\n```\n")
     assert run(capsys, "--repo", tmp_path)[1]["status"] == "regle_a_jour"
 
 
@@ -197,15 +206,70 @@ def test_init_keeps_one_rule_per_reader_when_each_file_has_its_own_copy(tmp_path
     assert (code, result["changed"]) == (0, [])
 
 
-@pytest.mark.parametrize("name", ["agents", "claude"])
-def test_init_does_not_repeat_text_that_an_unclosed_block_would_hide(tmp_path, capsys, name):
-    project(tmp_path, **{name: "Exemple\n\n~~~\nnon refermé\n"})
-    assert main(["init", "--repo", str(tmp_path)]) == 0
-    first = {key: value for key, value in tree(tmp_path).items() if key.endswith("E.md") or key.endswith("S.md")}
-    assert json.loads(capsys.readouterr().out)["rule"] != "regle_a_jour"
-    assert main(["init", "--repo", str(tmp_path)]) == 0
-    assert {key: tree(tmp_path)[key] for key in first} == first
-    assert "RÈGLE IMPÉRATIVE" not in (tmp_path / "AGENTS.md").read_text(encoding="utf-8") or name == "claude"
+def init(root, capsys, *options):
+    assert main(["init", "--repo", str(root), *options]) == 0
+    return json.loads(capsys.readouterr().out)
+
+
+def instructions(root):
+    return {name: data for name, data in tree(root).items() if name.endswith(("AGENTS.md", "CLAUDE.md"))}
+
+
+@pytest.mark.parametrize("contents, status", [
+    ({"agents": "Exemple\n\n~~~\nnon refermé\n"}, "regle_absente"),
+    ({"agents": "~~~\n"}, "regle_absente"),
+    ({"claude": "Exemple\n\n~~~\nnon refermé\n"}, "regle_absente"),
+    ({"agents": "Moi\n", "claude": RULE + "\n@AGENTS.md\n"}, "regle_absente"),
+    ({"agents": "Moi\n", "claude": "@AGENTS.md\n", "local": RULE}, "regle_absente"),
+])
+def test_init_writes_no_instruction_when_the_complete_result_would_not_be_current(tmp_path, capsys, contents, status):
+    project(tmp_path, **contents)
+    before = instructions(tmp_path)
+    assert init(tmp_path, capsys, "--plan")["append"] == []
+    for _ in range(2):
+        assert init(tmp_path, capsys)["rule"] == status
+        assert instructions(tmp_path) == before
+    assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
+    assert instructions(tmp_path) == before
+
+
+MARK = "\ufeff"
+
+
+def test_a_utf8_mark_does_not_hide_the_rule_or_duplicate_it(tmp_path, capsys):
+    project(tmp_path, agents=MARK + RULE, claude=MARK + "@AGENTS.md\n")
+    before = tree(tmp_path)
+    assert run(capsys, "--repo", tmp_path)[1]["status"] == "regle_a_jour"
+    code, result = run(capsys, "--repo", tmp_path, "--install")
+    assert (code, result["changed"], tree(tmp_path)) == (0, [], before)
+    assert run(capsys, "--file", tmp_path / "AGENTS.md")[1]["files"][0]["exact"] == 1
+
+
+@pytest.mark.parametrize("contents, status", [
+    ({"agents": MARK + EDITED, "claude": "@AGENTS.md\n"}, "regle_obsolete"),
+    ({"agents": MARK + "## Socle PDD\n\nAncien.\n", "claude": "@AGENTS.md\n"}, "regle_obsolete"),
+    ({"agents": RULE, "claude": MARK + "```\n@AGENTS.md\n```\n"}, "regle_non_reliee"),
+    ({"agents": MARK + "```\n" + RULE + "```\n", "claude": "@AGENTS.md\n"}, "regle_absente"),
+])
+def test_a_utf8_mark_does_not_change_the_meaning_of_the_first_line(tmp_path, capsys, contents, status):
+    project(tmp_path, **contents)
+    assert run(capsys, "--repo", tmp_path)[1]["status"] == status
+
+
+def test_init_recognises_an_older_section_after_a_utf8_mark(tmp_path, capsys):
+    project(tmp_path, agents=MARK + "## Socle PDD\n\nAncien.\n", claude="@AGENTS.md\n")
+    before = instructions(tmp_path)
+    assert init(tmp_path, capsys)["rule"] == "regle_obsolete"
+    assert instructions(tmp_path) == before
+
+
+@pytest.mark.parametrize("name", ["AGENTS.md", "CLAUDE.md"])
+def test_text_in_another_encoding_is_never_mixed_with_the_rule(tmp_path, capsys, name):
+    (tmp_path / name).write_bytes("Consignes à garder\n".encode("utf-16"))
+    before = instructions(tmp_path)
+    assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
+    init(tmp_path, capsys)
+    assert instructions(tmp_path) == before
 
 
 def test_nested_claude_file_can_link_the_rule(tmp_path, capsys):

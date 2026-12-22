@@ -8,14 +8,15 @@ import uuid
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from pdd.instructions import read_instructions, real
-from pdd.markdown_code import inactive_spans, is_active
+from pdd.instructions import active_matches, headings, read_instructions, real
 from pdd.resources import message, resource_bytes, resource_json
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
-_NAVIGATION = rb"(?m)^(?:" + b"|".join(map(re.escape, NAVIGATION_TITLES)) + rb")[ \t\r]*$"
-_CONTAINERS = rb"(?m)^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*"
+_NAVIGATION = re.compile(rb"(?m)^(?:" + b"|".join(map(re.escape, NAVIGATION_TITLES)) + rb")[ \t\r]*$")
+_TITLE_LINE = re.compile(rb"(?mi)^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*"
+                         rb"(<h[1-6]\b[^\n]*</h[1-6]>|(\*\*|__)[^\n]*\2)[ \t\r]*$")
+_DECORATION = re.compile(r"<[^>]*>|[#*_]+")
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -38,20 +39,27 @@ def rule_contract() -> dict[str, object]:
 
 
 def appended(existing: bytes, block: bytes) -> bytes:
+    try:
+        existing.decode("utf-8")
+    except UnicodeDecodeError:
+        return existing
     if not existing or existing.endswith(b"\n\n"):
         return existing + block
     return existing + (b"\n" if existing.endswith(b"\n") else b"\n\n") + block
 
 
-def _active(pattern: bytes, content: bytes) -> list[int]:
-    spans = inactive_spans(content)
-    return [found.start() for found in re.finditer(pattern, content) if is_active(spans, found.start())]
+def has_navigation(content: bytes) -> bool:
+    return bool(active_matches(_NAVIGATION, content))
+
+
+def _name(title: bytes) -> str:
+    return " ".join(_DECORATION.sub(" ", title.decode("utf-8", "replace")).casefold().split())
 
 
 def _rule_titles(content: bytes) -> list[int]:
-    title = re.escape(rule_bytes().split(b"\n", 1)[0].lstrip(b"# "))
-    return _active(_CONTAINERS + rb"(?:#{1,6}[ \t]+" + title + rb"(?:[ \t]+#+)?|"
-                   + title + rb"[ \t\r]*\n[ \t>]*(?:=+|-+))[ \t\r]*$", content)
+    expected = _name(rule_bytes().split(b"\n", 1)[0])
+    found = [*headings(content), *((start, line[1]) for start, line in active_matches(_TITLE_LINE, content))]
+    return sorted({start for start, title in found if _name(title) == expected})
 
 
 def _copies(content: bytes) -> tuple[int, int]:
@@ -70,7 +78,7 @@ def rule_state(contents: Iterable[bytes]) -> str:
         return "regle_obsolete"
     if exact := _exact(contents):
         return "regle_a_jour" if exact == 1 else "regle_dupliquee"
-    return "regle_obsolete" if any(_active(_NAVIGATION, content) for content in contents) else "regle_absente"
+    return "regle_obsolete" if any(map(has_navigation, contents)) else "regle_absente"
 
 
 def _project(repo: str | Path) -> Path:
@@ -88,7 +96,7 @@ def _claude(root: Path, contents: Mapping[Path, bytes] | None = None) -> dict[Pa
     return read_instructions([root / name for name in CLAUDE_FILES], imports=True, contents=contents)
 
 
-def _status(root: Path, contents: Mapping[Path, bytes] | None = None) -> str:
+def project_status(root: Path, contents: Mapping[Path, bytes] | None = None) -> str:
     agents = rule_state(_agents(root, contents).values())
     loaded = _claude(root, contents)
     claude = rule_state(loaded.values())
@@ -102,7 +110,7 @@ def _status(root: Path, contents: Mapping[Path, bytes] | None = None) -> str:
 
 
 def check_rule(repo: str | Path) -> dict[str, object]:
-    return {"schema": "pdd.rule-check.v1", "status": _status(_project(repo)), **_identity()}
+    return {"schema": "pdd.rule-check.v1", "status": project_status(_project(repo)), **_identity()}
 
 
 def check_instructions(file: str | Path, *, imports: bool) -> dict[str, object]:
@@ -114,9 +122,9 @@ def check_instructions(file: str | Path, *, imports: bool) -> dict[str, object]:
             "files": [{"path": str(path), "exact": exact, "stale": stale} for path, (exact, stale) in copies.items()]}
 
 
-def has_conflict(root: Path) -> bool:
+def has_conflict(root: Path, contents: Mapping[Path, bytes]) -> bool:
     return any(_exact(loaded.values()) > 1 or any(_copies(text)[1] for text in loaded.values())
-               for loaded in (_agents(root), _claude(root)))
+               for loaded in (_agents(root, contents), _claude(root, contents)))
 
 
 def with_rule(content: bytes) -> bytes:
@@ -176,7 +184,7 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     for path in changed:
         if (root / names[path]).is_symlink():
             raise ValueError(message("error.rule.linked", name=names[path]))
-    status = _status(root, after)
+    status = project_status(root, after)
     if status != "regle_a_jour":
         raise ValueError(message("error.rule.conflict", status=status))
     for path in changed:

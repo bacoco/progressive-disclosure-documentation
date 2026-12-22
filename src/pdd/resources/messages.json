@@ -9,5 +9,5 @@
   "error.rule.edited": "{name} contains a rule section that matches no published version, including its line endings and final line feed. Nothing was written. Move or remove that section, then run the command again.",
   "help.rule.file": "report the rule status of one instruction file as JSON, without writes",
   "help.rule.imports": "with --file, also read the active @ imports that Claude Code documents",
-  "error.rule.conflict": "The instruction files would still report {status}. Nothing was written. Use --file with --imports to find duplicate or edited copies, unclosed blocks and external imports, then run the command again."
+  "error.rule.conflict": "The instruction files would still report {status}. Nothing was written. Use --file with --imports to find duplicate or edited copies, unclosed blocks and external imports, and make sure both files are UTF-8, then run the command again."
 }

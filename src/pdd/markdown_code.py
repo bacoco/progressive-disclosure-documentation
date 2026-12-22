@@ -9,7 +9,7 @@ _HEADING = re.compile(rb"#{1,6}(?:[ \t\r\n]|\Z)")
 _RULER = re.compile(rb"([-*_])(?:[ \t]*\1){2,}[ \t\r]*(?:\n|\Z)")
 _UNDERLINE = re.compile(rb"(?:=+|-+)[ \t\r]*(?:\n|\Z)")
 _ITEM = re.compile(rb"(?:[-*+]|([0-9]{1,9})[.)])(?=[ \t\r\n]|\Z)")
-_INLINE = re.compile(rb"\\.|<!--|`+", re.S)
+_INLINE = re.compile(rb"\\.|<!--(?:-?>)?|`+", re.S)
 _TICKS = re.compile(rb"`+")
 _QUOTE, _LIST = "quote", "list"
 
@@ -37,10 +37,11 @@ class _Line:
             self.position += stop <= target
 
 
-class _Reader:
+class MarkdownReader:
     def __init__(self, text: bytes) -> None:
         self.text = text
         self.spans: list[tuple[int, int]] = []
+        self.headings: list[tuple[int, bytes]] = []
         self.containers: list[list] = []
         self.leaf: object = None
         self.paragraph: list[tuple[int, int]] = []
@@ -154,18 +155,22 @@ class _Reader:
         fence = _FENCE.match(self.text, position) if indent < 4 else None
         comment = indent < 4 and self.text.startswith(b"<!--", position)
         heading = indent < 4 and _HEADING.match(self.text, position)
-        ruler = indent < 4 and (_RULER.match(self.text, position)
-                                or following and whole and _UNDERLINE.match(self.text, position))
+        underline = indent < 4 and following and whole and _UNDERLINE.match(self.text, position)
+        ruler = underline or indent < 4 and _RULER.match(self.text, position)
         blank = position == line.end
         if following and not (blank or fence or comment or heading or ruler):
             self.paragraph.append(rest)
             return
+        if underline:
+            title = b"\n".join(self.text[start:end] for start, end in self.paragraph)
+            self.headings.append((self.text.rfind(b"\n", 0, self.paragraph[0][0]) + 1, title))
         self._finish()
         if not opened:
             del self.containers[matched:]
         if blank or ruler:
             return
         if heading:
+            self.headings.append((line.start, self.text[position:line.end]))
             self._inline([rest])
         elif fence or comment or indent > 3:
             self.spans.append((line.start, line.end))
@@ -176,7 +181,7 @@ class _Reader:
         else:
             self.leaf, self.paragraph = "paragraph", [rest]
 
-    def read(self) -> list[tuple[int, int]]:
+    def read(self) -> MarkdownReader:
         start = 0
         while start < len(self.text):
             end = self.text.find(b"\n", start)
@@ -189,13 +194,9 @@ class _Reader:
                 self._place(line, matched, *self._open(line, matched))
             start = end + 1
         self._finish()
-        return sorted(self.spans)
+        self.spans.sort()
+        return self
 
-
-def inactive_spans(text: bytes) -> list[tuple[int, int]]:
-    return _Reader(text).read()
-
-
-def is_active(spans: list[tuple[int, int]], position: int) -> bool:
-    index = bisect_right(spans, (position, float("inf"))) - 1
-    return index < 0 or position >= spans[index][1]
+    def is_active(self, position: int) -> bool:
+        index = bisect_right(self.spans, (position, float("inf"))) - 1
+        return index < 0 or position >= self.spans[index][1]
