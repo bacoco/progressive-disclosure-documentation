@@ -1,0 +1,75 @@
+# Installing a published PDD
+
+[scripts/pdd_install.py](../scripts/pdd_install.py) installs PDD from a commit
+published on GitHub, without a working copy, on macOS and Linux. It needs only
+Python's standard library to run, `git`, and a Python 3.11 or later for PDD.
+Each commit gets its own virtual environment under `--home`, and the link
+`current` names the active one. It removes nothing.
+
+```sh
+COMMIT=c0315e82f8253e47af927d84b4ce79be60c8f5d2
+curl -fsSLo pdd_install.py "https://raw.githubusercontent.com/bacoco/progressive-disclosure-documentation/$COMMIT/scripts/pdd_install.py"
+python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--commit` | Full commit to install | required |
+| `--rule-sha256` | Expected output of `pdd rule --sha256` at that commit | required |
+| `--home` | Folder of the environments | `~/.local/share/pdd-pilote` |
+| `--bin` | Folder of the `pdd` command | `~/.local/bin` |
+| `--python` | Python used to create the environment | the Python running the script |
+| `--repository` | Git URL recorded as the origin | the GitHub repository |
+| `--restore-command` | Give the command back to the PDD it replaced | |
+
+## What it does
+
+1. If the folder for the commit exists, it checks it: the origin and commit
+   recorded by pip, the SHA-256 of every installed file listed in `RECORD`, and
+   the rule digest. Anything different is refused and nothing changes.
+2. Otherwise it creates the environment, installs
+   `pdd @ git+<repository>@<commit>`, and runs the same checks.
+3. It points `current` at that folder. Installing an older commit again is the
+   rollback.
+4. It handles `<bin>/pdd` as follows:
+   - when it is absent, the script creates it as a link to `current/bin/pdd`;
+   - when it already points there, nothing changes;
+   - when it is a link into another PDD environment, such as a `uv tool`
+     installation, the script writes that link's target once to
+     `<home>/previous-pdd` and then points the link at `current`. The other
+     environment is not changed;
+   - any other file or link is left alone.
+
+Running the script again with the same commit changes nothing.
+
+## Result
+
+The script prints one JSON object.
+
+| `status` | Meaning | Exit code |
+|---|---|---|
+| `installed` | A new environment was created and checked | 0 |
+| `activated` | An installed commit became current, or the command was taken over | 0 |
+| `unchanged` | Everything was already in place | 0 |
+| `restored` | `--restore-command` gave the command back | 0 |
+| `refused` | `reason` and `path` say why; no link moved | 1 |
+
+Exit code 3 means that PDD is installed and current but `command.state` is
+`foreign`: another program owns `<bin>/pdd`. Use `<home>/current/bin/pdd` or put
+a folder that links to it first on `PATH`.
+
+Refusal reasons:
+
+| `reason` | Meaning |
+|---|---|
+| `invalid_arguments` | The arguments are wrong. |
+| `current_not_link` | `current` exists but is not a link. |
+| `python_too_old` | The Python chosen for PDD is older than 3.11. |
+| `install_failed` | Installing failed. The folder it left is reported and kept, so the next run refuses it until a person removes it. |
+| `distribution_unreadable` | pip's record of the installation cannot be read. |
+| `origin_differs` | The recorded origin is not the requested repository and commit. |
+| `files_differ` | An installed file differs from pip's record. |
+| `rule_differs` | `pdd rule --sha256` does not print the expected digest. |
+| `command_changed` | `<bin>/pdd` now points somewhere other than the target recorded in `previous-pdd`. |
+| `command_not_ours` | `--restore-command` was asked while the command does not point at `current`. |
+| `no_previous_command` | `--restore-command` found no recorded target. |

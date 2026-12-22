@@ -46,6 +46,9 @@ pdd review --docs docs/pdd --inventory .pdd/inventory.json --out .pdd/review
 pdd index --docs docs/pdd --out .pdd/index.sqlite
 ```
 
+To install a published commit for other projects, with update and rollback, see
+[the installation guide](docs/installation.md).
+
 ## Lifecycle
 
 Run `pdd audit --repo .` to see the map status, branch entry points, local rules,
