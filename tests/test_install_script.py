@@ -347,3 +347,42 @@ def test_command_changed_during_installation_moves_nothing(installer, capsys, tm
     assert os.readlink(tmp_path / "bin" / "pdd") == str(second_tool / "bin" / "pdd")
     assert not (tmp_path / "home" / "current").is_symlink()
     assert not (tmp_path / "home" / "previous-pdd").exists()
+
+
+def former_through_a_folder(tmp_path):
+    venv = tmp_path / "venv"
+    fake_create(sys.executable, venv, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    (venv / "bin" / "ordinary").mkdir()
+    (tmp_path / "bin").mkdir()
+    raw = os.path.relpath(venv / "bin", tmp_path / "bin") + "/ordinary/../pdd"
+    os.symlink(raw, tmp_path / "bin" / "pdd")
+    return venv, raw
+
+
+def test_restore_keeps_the_command_when_a_folder_before_dotdot_is_gone(installer, capsys, tmp_path):
+    venv, raw = former_through_a_folder(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["command"]["replaced"]) == (0, raw)
+    (venv / "bin" / "ordinary").rename(venv / "bin" / "moved")
+    before = state(tmp_path / "bin")
+    code, result = run(installer, capsys, tmp_path, "--restore-command")
+    assert (code, result["reason"]) == (1, "previous_command_unusable")
+    assert state(tmp_path / "bin") == before
+
+
+def test_restore_gives_back_a_raw_path_that_still_works(installer, capsys, tmp_path):
+    venv, raw = former_through_a_folder(tmp_path)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    code, result = run(installer, capsys, tmp_path, "--restore-command")
+    assert (code, result["status"]) == (0, "restored")
+    assert os.readlink(tmp_path / "bin" / "pdd") == raw
+    done = subprocess.run([str(tmp_path / "bin" / "pdd")], capture_output=True, text=True)
+    assert done.stdout.strip() == RULE
+
+
+def test_takeover_leaves_a_command_whose_raw_path_is_broken(installer, capsys, tmp_path):
+    venv, raw = former_through_a_folder(tmp_path)
+    (venv / "bin" / "ordinary").rename(venv / "bin" / "moved")
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["command"]["state"]) == (3, "foreign")
+    assert os.readlink(tmp_path / "bin" / "pdd") == raw

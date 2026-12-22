@@ -74,8 +74,13 @@ def recorded(info):
     hashes = {}
     for row in rows:
         if len(row) >= 2 and row[1]:
-            hashes[Path(os.path.normpath(info.parent / row[0]))] = row[1]
+            hashes[os.path.join(str(info.parent), row[0])] = row[1]
     return hashes
+
+
+def identity(path):
+    status = os.stat(str(path))
+    return status.st_dev, status.st_ino
 
 
 def check_environment(dest, commit, repository, rule):
@@ -89,12 +94,14 @@ def check_environment(dest, commit, repository, rule):
     if origin.get("url") != repository or origin.get("vcs_info", {}).get("commit_id") != commit:
         raise Refused("origin_differs", info)
     hashes = recorded(info)
+    seen = set()
     for path, digest in hashes.items():
-        if not path.is_file() or file_digest(path) != digest:
+        if not os.path.isfile(path) or file_digest(Path(path)) != digest:
             raise Refused("files_differ", path)
+        seen.add(identity(path))
     executable = dest / "bin" / "pdd"
     for path in [executable] + [p for top in PACKAGES for p in sorted((info.parent / top).rglob("*"))]:
-        if path.is_file() and "__pycache__" not in path.parts and path not in hashes:
+        if path.is_file() and "__pycache__" not in path.parts and identity(path) not in seen:
             raise Refused("files_unrecorded", path)
     if output(executable, ["rule", "--sha256"]) != rule:
         raise Refused("rule_differs", executable)
@@ -139,26 +146,25 @@ def probe_environment():
     return kept
 
 
-def link_target(link):
-    return Path(os.path.realpath(str(link)))
-
-
-def pdd_environment(target):
+def pdd_environment(raw):
+    if not os.path.isfile(raw):
+        return False
+    target = Path(os.path.realpath(raw))
     found = sorted(target.parent.parent.glob("lib/python*/site-packages/pdd-*.dist-info"))
-    if target.name != "pdd" or len(found) != 1 or not target.is_file():
+    if target.name != "pdd" or len(found) != 1:
         return False
     try:
         hashes = recorded(found[0])
     except Refused:
         return False
-    listed = [digest for path, digest in hashes.items() if os.path.realpath(str(path)) == str(target)]
-    return len(listed) == 1 and file_digest(target) == listed[0]
+    listed = [digest for path, digest in hashes.items() if os.path.isfile(path) and identity(path) == identity(raw)]
+    return len(listed) == 1 and file_digest(Path(raw)) == listed[0]
 
 
 def command_plan(command, target, record):
     if command.is_symlink() and os.readlink(command) == str(target):
         return "linked", None
-    if command.is_symlink() and pdd_environment(link_target(command)):
+    if command.is_symlink() and pdd_environment(str(command)):
         former = os.readlink(command)
         if record.exists() and record.read_text(encoding="utf-8").rstrip("\n") != former:
             raise Refused("command_changed", command)
@@ -177,8 +183,8 @@ def restore(args):
     if not record.is_file():
         raise Refused("no_previous_command", record)
     former = record.read_text(encoding="utf-8").rstrip("\n")
-    former_path = Path(os.path.realpath(os.path.join(str(command.parent), former)))
-    if not pdd_environment(former_path) or output(former_path, ["--help"]) is None:
+    former_path = Path(os.path.join(str(command.parent), former))
+    if not pdd_environment(str(former_path)) or output(former_path, ["--help"]) is None:
         raise Refused("previous_command_unusable", former_path)
     point(command, former)
     return {"status": "restored", "command": {"path": str(command), "state": "restored", "target": former}}
@@ -261,8 +267,8 @@ def install(args):
 
 def main(argv=None):
     args = arguments(argv)
-    args.home = Path(os.path.abspath(str(args.home)))
-    args.bin = Path(os.path.abspath(str(args.bin)))
+    args.home = Path(os.getcwd(), args.home)
+    args.bin = Path(os.getcwd(), args.bin)
     try:
         result = restore(args) if args.restore_command else install(args)
     except Refused as refusal:

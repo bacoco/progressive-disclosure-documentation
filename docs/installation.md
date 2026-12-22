@@ -29,7 +29,8 @@ python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f5
 | `--repository` | Git URL recorded as the origin | the GitHub repository |
 | `--restore-command` | Give the command back to the PDD it replaced | |
 
-Relative `--home` and `--bin` are made absolute first, so links work from any folder.
+Relative `--home` and `--bin` are made absolute first, without simplifying `..`,
+so links work from any folder.
 
 ## What it does
 
@@ -57,16 +58,17 @@ Relative `--home` and `--bin` are made absolute first, so links work from any fo
 5. It handles `<bin>/pdd` as follows:
    - when it is absent, the script creates it as a link to `current/bin/pdd`;
    - when it already points there, nothing changes;
-   - when the file the link really leads to, after following every link on the
-     way, is a `pdd` launcher listed with the same SHA-256 in the `RECORD` of a
-     PDD environment, such as a `uv tool` installation, the script
+   - when the link, opened as the system opens it without simplifying `..`,
+     leads to the same file as a `pdd` launcher listed with the same SHA-256 in
+     the `RECORD` of a PDD environment, such as a `uv tool` installation, the script
      writes that link's target once to `<home>/previous-pdd` and then points the
      link at `current`. The other environment is not changed and is never run for
      this check;
    - any other file or link is left alone, including a `pdd` that only sits next
      to a PDD environment.
 
-`--restore-command` first checks that the recorded target, followed the same way, still exists, is listed
+`--restore-command` first checks that the recorded target, opened through the
+exact path it will restore, still exists, is the launcher listed
 by its PDD environment and answers `--help`; otherwise it keeps the current
 command. It only moves the link: it uninstalls nothing, and on a machine where no
 PDD command existed before there is nothing to restore.
