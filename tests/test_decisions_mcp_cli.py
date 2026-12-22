@@ -123,6 +123,17 @@ def test_protocol_errors_do_not_stop_the_server(repo):
     assert replies[6]["error"]["data"] == {"supported": ["2026-07-28"], "requested": "1900-01-01"}
 
 
+@pytest.mark.parametrize("envelope", [{"jsonrpc": "1.0"}, {"jsonrpc": 2.0}, {"jsonrpc": None}, {}])
+def test_a_message_outside_json_rpc_2_changes_nothing(repo, envelope):
+    message = {**call("decision_record", decision(), 7), **envelope}
+    if not envelope:
+        del message["jsonrpc"]
+    replies = exchange(repo, message, call("decision_list", {}, 8))
+    assert (replies[0]["id"], replies[0]["error"]["code"]) == (7, -32600)
+    assert replies[1]["result"]["structuredContent"] == {"decisions": []}
+    assert files(repo) == {}
+
+
 def test_server_is_bound_to_one_repository_and_refuses_an_invalid_one(repo, tmp_path):
     schema = json.dumps(exchange(repo, request("tools/list"))[0])
     assert '"repo"' not in schema

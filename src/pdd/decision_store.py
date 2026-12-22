@@ -6,11 +6,18 @@ import os
 import re
 import subprocess
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path, PurePosixPath
 
-from pdd.resources import message, resource_json
-from pdd.schema_check import inline, violation
+from pdd.decision_format import problem
+from pdd.resources import message
 from pdd.secret_guard import is_secret_path, masked
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 JOURNAL = PurePosixPath("docs/decisions")
 _RESERVED = (JOURNAL, PurePosixPath("docs/pdd"), PurePosixPath(".pdd"), PurePosixPath(".git"))
@@ -104,37 +111,57 @@ def premise_state(root: Path, name: str, expected: str) -> str:
 def _revisions(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
-    return sorted((path for path in folder.iterdir() if _REVISION.fullmatch(path.name)), key=lambda path: int(path.stem))
+    try:
+        names = [path for path in folder.iterdir() if _REVISION.fullmatch(path.name)]
+    except OSError:
+        raise DecisionError("invalid_history") from None
+    return sorted(names, key=lambda path: int(path.stem))
 
 
 def exists(root: Path, identifier: str) -> bool:
     return bool(_revisions(_plain(root, JOURNAL / identifier)))
 
 
+def _is_history(path: Path) -> bool:
+    try:
+        return path.is_symlink() or bool(_revisions(path))
+    except DecisionError:
+        return True
+
+
 def identifiers(root: Path) -> list[str]:
     journal = _plain(root, JOURNAL)
     if not journal.is_dir():
         return []
-    return sorted(path.name for path in journal.iterdir() if path.is_symlink() or _revisions(path))
+    return sorted(path.name for path in journal.iterdir() if _is_history(path))
 
 
 def load(root: Path, identifier: str) -> list[dict]:
     paths = _revisions(_plain(root, JOURNAL / identifier))
     if not paths:
         raise DecisionError("not_found")
-    contract = resource_json("decisions.json")
-    schema = inline(contract["revision"], contract["$defs"])
     revisions = []
     for version, path in enumerate(paths, 1):
         try:
             revision = None if path.is_symlink() else json.loads(path.read_text(encoding="utf-8"))
-        except (ValueError, RecursionError):
+        except (OSError, ValueError, RecursionError):
             revision = None
-        if violation(revision, schema) or (revision["id"], revision["version"], path.name) != (
-                identifier, version, f"{version:04d}.json"):
+        if path.name != f"{version:04d}.json" or problem(revision, identifier, version):
             raise DecisionError("invalid_history")
         revisions.append(masked(revision))
     return revisions
+
+
+@contextmanager
+def replacement_lock(root: Path) -> Iterator[None]:
+    if fcntl is None:
+        raise DecisionError("lock_unavailable")
+    handle = os.open(_plain(root, JOURNAL), os.O_RDONLY)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(handle)
 
 
 def publish(root: Path, revision: dict) -> str:
@@ -143,11 +170,16 @@ def publish(root: Path, revision: dict) -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
     try:
-        with temporary.open("x", encoding="utf-8", newline="\n") as handle:
+        handle = temporary.open("x", encoding="utf-8", newline="\n")
+    except FileExistsError as error:
+        raise DecisionError("io_error", reason=error.strerror) from None
+    try:
+        with handle:
             handle.write(json.dumps(revision, indent=2, ensure_ascii=False) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
         os.link(temporary, target)
     finally:
-        temporary.unlink(missing_ok=True)
+        with suppress(OSError):
+            temporary.unlink()
     return relative.as_posix()

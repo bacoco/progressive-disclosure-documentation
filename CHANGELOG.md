@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Added `pdd decision` and the optional `pdd-mcp` stdio server to record, revise, link and
-  query project decisions through the same JSON contract.
+  query project decisions through the same JSON contract. Version 0.2.1 has the project
+  rule without the journal.
 - `pdd index` now includes pages in subdirectories. It previously skipped the branch maps
   listed in the manifest.
 - Added `pdd rule` to print, identify, verify and install one project rule. A project
@@ -12,7 +13,7 @@
 - `pdd init` adds this rule to projects without a PDD section and reports its status in
   a new `rule` field. Existing PDD sections are left unchanged, and no instruction is
   written when the complete result would not be current.
-- The package version is 0.2.1, and the wheel no longer embeds the repository README.
+- The package version is 0.3.0, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new

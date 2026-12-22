@@ -75,7 +75,6 @@ def _authority(kind: str, generated: bool, binary_asset: bool) -> str:
 
 def _candidate_paths(root: Path) -> Iterable[Path]:
     if any((folder / ".git").exists() for folder in (root, *root.parents)):
-        # Keep tracked files even if they match a later ignore rule.
         listing = subprocess.check_output(
             ["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]
         )

@@ -87,13 +87,16 @@ class Server:
                 request = json.loads(line)
             except (ValueError, RecursionError):
                 raise ProtocolError(-32700) from None
-            if not isinstance(request, dict) or not isinstance(request.get("method"), str):
+            if not isinstance(request, dict):
+                raise ProtocolError(-32600)
+            if type(request.get("id")) in (str, int):
+                identity = {"id": request["id"]}
+            if request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
                 raise ProtocolError(-32600)
             if "id" not in request:
                 return None
-            if type(request["id"]) not in (str, int):
+            if not identity:
                 raise ProtocolError(-32600)
-            identity = {"id": request["id"]}
             params = request.get("params", {})
             meta = params.get("_meta", {}) if isinstance(params, dict) else None
             if not isinstance(meta, dict):

@@ -27,6 +27,17 @@ one chosen option and a reason for each option. When there was only one option,
 A refusal returns `{"error": {"code", "message", "details"}}`. The command exits
 with 1 and the MCP result has `isError`. Refused values are not repeated.
 
+The complete resulting version is checked before it is written, including totals
+such as 200 links or 100 sources. The same checks run at each read, so a file edited
+by hand into an accepted decision without a choice is reported as
+`invalid_history`. Nothing that can refuse the call runs after the version is
+published.
+
+When `revise` changes the chosen option, supply new `evidence` and
+`after_observed`. Otherwise the earlier evidence is listed in `stale_evidence` and
+the earlier observation is left out of the new version. It stays in the previous
+one.
+
 ## Files and concurrent changes
 
 Version N of a decision is `docs/decisions/<id>/<N>.json`, with N on four digits.
@@ -34,6 +45,14 @@ A version is created once and never rewritten. `revise` and `link` require the
 version that was read. If another writer created the next version first, the call
 fails with `version_conflict` and nothing is written. Two Git branches that add the
 same version produce a merge conflict.
+
+Two decisions must not replace each other. A write that sets `supersedes` locks the
+journal folder while it checks the other decisions and publishes. The system
+releases the lock when the process ends, and no lock file remains. Where Python has
+no `fcntl`, such as Windows, that write is refused with `lock_unavailable`. All
+other operations work without the lock. Two branches or copies can still each
+record one half of a circular replacement. After a merge, both decisions are
+`à réexaminer` until one is revised.
 
 If a process is killed while writing, a hidden `.tmp` file may remain. It is never
 read as a version and can be removed.
@@ -46,11 +65,15 @@ Freshness is computed at each read and is not stored in the files.
 |---|---|
 | `valide` | The recorded sources and tests have not changed since they were examined |
 | `remplacée` | An accepted decision supersedes this one |
-| `à réexaminer` | A source or test changed or disappeared, or evidence was obtained on other content |
-| `inconnue` | No source or test was recorded, or the history cannot be read |
+| `à réexaminer` | A source or test changed or disappeared, evidence was obtained on other content or for another choice, or decisions replace each other |
+| `inconnue` | No source or test was recorded, the history cannot be read, or another unreadable history might replace this decision |
 
-`valide` concerns the recorded files only. It does not prove that the decision is
-right or that its evidence was true. Changing a title does not refresh the
+An unreadable history could replace any decision, so none is `valide` until it is
+repaired. `unreadable` names it in `get` and `search`, and `list` gives its error.
+
+`valide` concerns the recorded files and choice only. It does not prove that the
+decision is right or that its evidence was true, and evidence marked `failed` does
+not change it. Changing a title does not refresh the
 fingerprints. Supply `sources`, `tests` or `evidence` again after examining them.
 
 ## Boundaries
@@ -64,7 +87,11 @@ fingerprints. Supply `sources`, `tests` or `evidence` again after examining them
 - Values that look like secrets block the write. If one is already in a file, the
   output masks it, but the file and Git history still contain it. Detection uses
   [patterns](../src/pdd/resources/secret-patterns.json) and can miss a secret.
-- The author is declared by the caller, not authenticated.
+- The author is declared by the caller, not authenticated. Link targets other than
+  sources, tests and decisions are not verified.
+- `base_commit` is the commit checked out when the version was written. Fingerprints
+  come from the files on disk, which can contain changes that are not in it.
+- Git, not PDD, shows that an old version was edited or the latest one deleted.
 
 ## Without the server
 

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pdd.decision_format import chosen, is_complete, problem
 from pdd.decision_store import (
-    JOURNAL, DecisionError, base_commit, exists, fingerprint, identifiers, load, project_root,
-    publish, require_versionable,
+    JOURNAL, DecisionError, base_commit, exists, fingerprint, identifiers, load, project_root, publish,
+    replacement_lock, require_versionable,
 )
-from pdd.decision_views import get_decision, list_decisions, premises_digest, search_decisions
+from pdd.decision_views import assessment, get_decision, list_decisions, load_all, premises_digest, search_decisions
 from pdd.resources import resource_json
 from pdd.schema_check import inline, violation
 from pdd.secret_guard import secret_in
@@ -33,13 +35,6 @@ def _merged(root: Path, content: dict, changes: dict) -> dict:
     return merged
 
 
-def _require_complete(content: dict) -> None:
-    chosen = sum(option["chosen"] for option in content["options"])
-    if (chosen > 1 or (content["state"] == "accepted" and chosen != 1)
-            or (len(content["options"]) == 1 and "sole_constraint" not in content)):
-        raise DecisionError("incomplete_decision")
-
-
 def _require_replaceable(root: Path, identifier: str, replaced: list[str]) -> None:
     pending, seen = list(replaced), set()
     while pending:
@@ -51,19 +46,33 @@ def _require_replaceable(root: Path, identifier: str, replaced: list[str]) -> No
             pending += load(root, current)[-1]["content"]["supersedes"]
 
 
-def _write(root: Path, arguments: dict, content: dict, version: int) -> dict[str, object]:
-    identifier = arguments["id"]
-    _require_complete(content)
+def _replacing(root: Path, identifier: str, replaced: list[str], write: Callable[[], dict]) -> dict[str, object]:
+    if not replaced:
+        return write()
+    _require_replaceable(root, identifier, replaced)
+    with replacement_lock(root):
+        _require_replaceable(root, identifier, replaced)
+        return write()
+
+
+def _write(root: Path, arguments: dict, content: dict, earlier: list[dict]) -> dict[str, object]:
+    identifier, version = arguments["id"], len(earlier) + 1
+    if not is_complete(content):
+        raise DecisionError("incomplete_decision")
     require_versionable(root, [f"{JOURNAL}/{identifier}/{version:04d}.json",
                                *(item["path"] for item in content["sources"] + content["tests"])])
-    path = publish(root, {
+    revision = {
         "schema": "pdd.decision.v1", "id": identifier, "version": version,
         "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "base_commit": base_commit(root), "author": arguments["author"],
         "reason": arguments.get("reason"), "content": content,
-    })
-    return {"id": identifier, "version": version, "path": path,
-            "freshness": get_decision(root, {"id": identifier})["freshness"]}
+    }
+    if found := problem(revision, identifier, version):
+        raise DecisionError("invalid_decision", **found)
+    readable, damaged = load_all(root)
+    readable[identifier] = [*earlier, revision]
+    freshness = assessment(root, readable, damaged, identifier)["freshness"]
+    return {"id": identifier, "version": version, "path": publish(root, revision), "freshness": freshness}
 
 
 def _record(root: Path, arguments: dict) -> dict[str, object]:
@@ -71,22 +80,22 @@ def _record(root: Path, arguments: dict) -> dict[str, object]:
     if exists(root, identifier):
         raise DecisionError("already_exists")
     content = {key: value for key, value in arguments.items() if key not in ("id", "author")}
-    _require_replaceable(root, identifier, content.get("supersedes", []))
     empty = {**{name: [] for name in _LISTS}, "links": []}
     try:
-        return _write(root, arguments, _merged(root, empty, content), 1)
+        return _replacing(root, identifier, content.get("supersedes", []),
+                          lambda: _write(root, arguments, _merged(root, empty, content), []))
     except FileExistsError:
         raise DecisionError("already_exists") from None
 
 
-def _next(root: Path, arguments: dict, change) -> dict[str, object]:
+def _next(root: Path, arguments: dict, change: Callable[[dict], dict]) -> dict[str, object]:
     expected = arguments["expected_version"]
     revisions = load(root, arguments["id"])
     if len(revisions) != expected:
         raise DecisionError("version_conflict", expected=expected, current=len(revisions))
     content = change(revisions[-1]["content"])
     try:
-        return _write(root, arguments, content, expected + 1)
+        return _write(root, arguments, content, revisions)
     except FileExistsError:
         current = len(load(root, arguments["id"]))
         raise DecisionError("version_conflict", expected=expected, current=current) from None
@@ -94,8 +103,14 @@ def _next(root: Path, arguments: dict, change) -> dict[str, object]:
 
 def _revise(root: Path, arguments: dict) -> dict[str, object]:
     changes = arguments["changes"]
-    _require_replaceable(root, arguments["id"], changes.get("supersedes", []))
-    return _next(root, arguments, lambda content: _merged(root, content, changes))
+
+    def change(content: dict) -> dict:
+        merged = _merged(root, content, changes)
+        if chosen(merged) != chosen(content) and "after_observed" not in changes:
+            merged.pop("after_observed", None)
+        return merged
+
+    return _replacing(root, arguments["id"], changes.get("supersedes", []), lambda: _next(root, arguments, change))
 
 
 def _link(root: Path, arguments: dict) -> dict[str, object]:

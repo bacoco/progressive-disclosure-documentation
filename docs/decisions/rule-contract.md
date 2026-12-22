@@ -182,8 +182,8 @@ the package is published on an index, prepare that page as a separate publicatio
 `pip` does not replace an installed package that has the same version. With 0.1.0,
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
-one is 0.2.1, because 0.2.0 names an earlier candidate. A later lot must use a
-higher number. The package version and the rule version are independent: the rule
+one was 0.2.1, because 0.2.0 names an earlier candidate. The decision journal, which
+is built on it, uses 0.3.0. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source

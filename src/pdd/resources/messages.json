@@ -27,6 +27,8 @@
   "decision.already_exists": "A decision already has this identifier. Revise it instead",
   "decision.version_conflict": "The decision changed after it was read. Read it again before revising it",
   "decision.circular_replacement": "These decisions would replace each other",
-  "decision.invalid_history": "The stored history is damaged. Restore its files from Git",
-  "decision.io_error": "The project files could not be read or written"
+  "decision.invalid_history": "The stored history cannot be read or breaks the format. Check its permissions or restore its files from Git",
+  "decision.io_error": "The project files could not be read or written",
+  "decision.invalid_decision": "The resulting decision would not fit the stored format. Nothing was written",
+  "decision.lock_unavailable": "This system cannot lock the journal, so a replacement cannot be recorded safely. Nothing was written"
 }

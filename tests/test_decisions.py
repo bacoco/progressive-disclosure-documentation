@@ -13,10 +13,13 @@ SECRETS = {
     "aws": "AKIA" + "ABCDEFGHIJKLMNOP",
     "github": "ghp_" + "a1B2" * 10,
     "assignment": "password=" + "correcthorse",
+    "dollar": "password=" + "$uperSecret",
     "colon": "api_key: " + "abc123def456",
     "url": "postgres://user:" + "pa55word@db.example/x",
     "private_key": "-----BEGIN " + "PRIVATE KEY-----",
     "service": "sk-" + "demo-v1-" + "a1B2c3D4e5F6g7H8i9J0k",
+    "gitlab": "glpat-" + "a1B2" * 5,
+    "npm": "npm_" + "a1B2" * 9,
     "bearer": "Authorization: Bearer " + "abcdef0123456789abcdef",
 }
 
@@ -298,6 +301,7 @@ def test_secrets_are_blocked_and_never_echoed(repo, kind):
 def test_ordinary_prose_about_secrets_is_accepted(repo):
     execute(repo, "record", decision(
         problem="Le token: expiration après une heure. Le mot de passe reste masqué.",
+        after_expected="token = os.environ['X_TOKEN'], secret=process.env.X_SECRET et PASSWORD=${DB_PASSWORD}",
         before="Index pk_commandes_identifiant_client et risk-based-approach-to-delivery.",
         consequences="Voir https://example.invalid:8080/a@b et le commit " + "0123456789abcdef" * 2))
     assert len(files(repo)) == 1
@@ -320,7 +324,7 @@ def test_damaged_history_is_reported_without_hiding_other_decisions(repo, damage
     assert refused(repo, "get", {"id": "limite-essais"})["code"] == "invalid_history"
     listed = {d["id"]: d for d in execute(repo, "list", {})["decisions"]}
     assert listed["limite-essais"] == {"id": "limite-essais", "freshness": "inconnue", "error": "invalid_history"}
-    assert listed["saine"]["freshness"] == "valide"
+    assert (listed["saine"]["title"], listed["saine"]["freshness"]) == ("Limiter les essais", "inconnue")
     found = execute(repo, "search", {"query": "essais"})
     assert ([d["id"] for d in found["results"]], found["unreadable"]) == (["saine"], ["limite-essais"])
 
