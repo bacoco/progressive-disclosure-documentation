@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pdd.instructions import active_matches, active_text, headings, read_instructions, real
 from pdd.resources import message, resource_bytes, resource_json
-from pdd.safe_write import read, replace_files
+from pdd.safe_write import read, replace_files, require_unwritten
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
@@ -20,6 +20,7 @@ _DECORATION = re.compile(r"<[^>]*>|\{[^{}]*\}")
 _WORD = re.compile(r"[^\W_]+")
 _SENTENCE = re.compile(r"(?<=\.)\s+")
 SENTENCE_WORDS = 6
+RECOVERY = Path(".pdd/recovery")
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -181,6 +182,10 @@ def _current(content: bytes, name: str) -> bytes:
     return content
 
 
+def kept_names(root: Path, former: Mapping[Path, Path]) -> list[str]:
+    return [path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path) for path in former.values()]
+
+
 def install_rule(repo: str | Path) -> dict[str, object]:
     root = _project(repo)
     names = {}
@@ -200,5 +205,7 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     status = project_status(root, after)
     if status != "regle_a_jour":
         raise ValueError(message("error.rule.conflict", status=status))
-    replace_files(found, {path: after[path] for path in changed})
-    return {**check_rule(root), "changed": [names[path] for path in changed]}
+    former = replace_files(found, {path: after[path] for path in changed}, recovery=root / RECOVERY)
+    result = {**check_rule(root), "changed": [names[path] for path in changed], "recovery": kept_names(root, former)}
+    require_unwritten(found, former)
+    return result

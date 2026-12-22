@@ -18,6 +18,7 @@
   unclosed block.
 - PDD replaces files without destroying an edit made meanwhile, and no longer writes
   through hard or symbolic links. This covers instructions, maps, receipts and the index.
+  The former version of a replaced instruction file is kept in `.pdd/recovery/`.
 - An altered copy of the rule is found by its text, and a carriage return ends a line.
 - `pdd init` prints one line and exits with 2 when it refuses, instead of a Python trace.
 - The package version is 0.3.1, and the wheel no longer embeds the repository README.

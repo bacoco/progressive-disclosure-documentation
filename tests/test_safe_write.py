@@ -1,6 +1,5 @@
 import json
 import os
-import threading
 
 import pytest
 
@@ -116,7 +115,7 @@ def test_an_edit_of_the_new_text_is_kept_when_the_write_is_undone(tmp_path, caps
 
     swaps.before.append(edit)
     assert main(["init", "--repo", str(tmp_path)]) == 2
-    kept, = tmp_path.glob(".AGENTS.md.*.tmp")
+    kept, = tmp_path.glob(".pdd/recovery/AGENTS.md.*")
     assert kept.read_text().endswith("Ajout\n") and kept.name in capsys.readouterr().err
     assert instructions(tmp_path) == {"AGENTS.md": b"Moi\n", "CLAUDE.md": b"Local\nAjout\n"}
 
@@ -220,17 +219,3 @@ def test_a_file_already_different_is_never_exchanged(tmp_path, system, swaps):
     with pytest.raises(ValueError, match="a"):
         safe_write.replace_files({path: b"1"}, {path: b"3"})
     assert (seen, path.read_bytes(), len(list(tmp_path.iterdir()))) == ([], b"2", 1)
-
-
-def test_a_write_that_ends_shortly_after_the_exchange_is_kept(tmp_path, monkeypatch, system, swaps):
-    monkeypatch.setattr(safe_write, "SETTLE_SECONDS", 0.5)
-    path = tmp_path / "a"
-    path.write_bytes(b"1")
-    opened = path.open("ab", buffering=0)
-    late = threading.Timer(0.05, opened.write, [b"2"])
-    swaps.after.append(lambda call, target: late.is_alive() or late.finished.is_set() or late.start())
-    with pytest.raises(ValueError, match="a"):
-        safe_write.replace_files({path: b"1"}, {path: b"3"})
-    late.join()
-    opened.close()
-    assert path.read_bytes() == b"12"

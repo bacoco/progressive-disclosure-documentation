@@ -50,6 +50,9 @@ must verify against `inventory.json`, `source-map.json`,
 `review/grounding.json`, `overrides.jsonl`, and `stale-removals.jsonl` before
 presenting generated documentation as evidence-backed.
 
+`recovery/` is not an artifact. It holds former versions of instruction files for
+their author, stays out of Git and must not be read or published by consumers.
+
 ## Repository navigation
 
 `pdd init` and `pdd map` produce `docs/pdd/tree/INDEX.md` and short branch

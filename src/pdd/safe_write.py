@@ -5,14 +5,13 @@ import errno
 import os
 import shutil
 import sys
-import time
 import uuid
 from collections.abc import Mapping
+from contextlib import suppress
 from pathlib import Path
 
 from pdd.resources import message
 
-SETTLE_SECONDS = 0.02
 _UNSUPPORTED = {errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL, errno.ENOSYS}
 
 
@@ -98,8 +97,12 @@ def _changed(paths: list[Path], kept: list[Path]) -> ValueError:
     return ValueError(text + (message("error.write.kept", names=", ".join(map(str, kept))) if kept else ""))
 
 
-def _exchange_all(before: Mapping[Path, bytes | None], staged: Mapping[Path, Path]) -> None:
-    done: list[Path] = []
+def refuse_link(path: Path) -> None:
+    if path.is_symlink() and path.parent != Path("/dev"):
+        raise ValueError(message("error.write.linked", name=path))
+
+
+def _exchange_all(before: Mapping[Path, bytes | None], staged: Mapping[Path, Path], exposed: list[Path]) -> None:
     try:
         for path, temporary in staged.items():
             if read(path) != before[path]:
@@ -108,23 +111,37 @@ def _exchange_all(before: Mapping[Path, bytes | None], staged: Mapping[Path, Pat
                 _swap(temporary, path)
             except FileExistsError:
                 raise _changed([path], []) from None
-            done.append(path)
-        time.sleep(SETTLE_SECONDS)
+            exposed.append(path)
         if edited := [path for path, temporary in staged.items() if read(temporary) != before[path]]:
             raise _changed(edited, [])
     except BaseException:
-        for path in reversed(done):
+        for path in reversed(exposed):
             _swap(staged[path], path)
         raise
 
 
+def _keep(temporary: Path, folder: Path) -> Path:
+    target = folder / temporary.name[1:].removesuffix(".tmp")
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with suppress(FileExistsError), (folder / ".gitignore").open("x", encoding="utf-8") as ignored:
+            ignored.write("*\n")
+        _move(temporary, target)
+    except OSError:
+        return temporary
+    return target
+
+
 def replace_files(
-    before: Mapping[Path, bytes | None], after: Mapping[Path, bytes | None], *, rewrite: bool = False,
-) -> None:
+    before: Mapping[Path, bytes | None], after: Mapping[Path, bytes | None], *,
+    rewrite: bool = False, recovery: Path | None = None,
+) -> dict[Path, Path]:
     changed = [path for path in after if rewrite or after[path] != before[path]]
     staged: dict[Path, Path] = {}
-    if not changed:
-        return
+    exposed: list[Path] = []
+    former: dict[Path, Path] = {}
+    for folder in (recovery.parent, recovery) if recovery else ():
+        refuse_link(folder)
     for path in changed:
         if path.exists() and not os.access(path, os.W_OK):
             raise PermissionError(errno.EACCES, message("error.write.read_only"), str(path))
@@ -132,26 +149,33 @@ def replace_files(
     try:
         for path in changed:
             staged[path] = _stage(path, after[path])
-        _exchange_all(before, staged)
+        _exchange_all(before, staged, exposed)
         expected = before
     finally:
-        kept = []
+        unknown = []
         for path, temporary in staged.items():
-            if (found := read(temporary)) is not None and found == expected[path]:
+            if (found := read(temporary)) is None:
+                continue
+            if recovery and path in exposed:
+                former[path] = temporary = _keep(temporary, recovery)
+            elif found == expected[path]:
                 temporary.unlink()
-            elif found is not None:
-                kept.append(temporary)
-        if kept:
-            raise _changed(changed, kept)
+                continue
+            if found != expected[path]:
+                unknown.append(temporary)
+        if unknown:
+            raise _changed(changed, unknown)
+    return former
 
 
-def _refuse_link(path: Path) -> None:
-    if path.is_symlink() and path.parent != Path("/dev"):
-        raise ValueError(message("error.write.linked", name=path))
+def require_unwritten(before: Mapping[Path, bytes | None], former: Mapping[Path, Path]) -> None:
+    if late := [path for path, kept in former.items() if read(kept) != before[path]]:
+        raise ValueError(message("error.write.late", names=", ".join(map(str, late)),
+                                 kept=", ".join(str(former[path]) for path in late)))
 
 
 def detach(path: Path) -> None:
-    _refuse_link(path)
+    refuse_link(path)
     if path.is_file() and path.stat().st_nlink > 1:
         content = {path: path.read_bytes()}
         replace_files(content, content, rewrite=True)
@@ -159,7 +183,7 @@ def detach(path: Path) -> None:
 
 def write_file(path: str | Path, content: bytes) -> None:
     target = Path(path)
-    _refuse_link(target)
+    refuse_link(target)
     if target.exists() and not target.is_file() or target.parent == Path("/dev"):
         target.write_bytes(content)
         return
