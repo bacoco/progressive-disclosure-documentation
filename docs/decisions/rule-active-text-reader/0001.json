@@ -1,0 +1,75 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-active-text-reader",
+  "version": 1,
+  "recorded_at": "2026-12-22T11:17:02+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/markdown_code.py",
+        "sha256": "5667c27704064b44d872768481eb6f25fa271e558dcc5dc021b004b469af4ed5"
+      },
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "b081892de8d2ebb3798596fdfb5101821a16eda2a5cb6167e5a54d7d6800daf1"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "78ce07b69f3a402fc5477a17662bec9739ab6d8536fa780b9a0c071cd6f243b5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "2cbdc547141b03aec5bc8f5283920d811d47e7fd15f3a69a444878d1381b5a38"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "a6c531358193b349f585f938fd83f9b509a8f7749bcedab9035358fae3d09a49"
+      },
+      {
+        "command": "Comparison with markdown-it-py on random documents",
+        "result": "passed",
+        "summary": "Run on the reader of commit 760d503, unchanged here. This check is not part of the repository tests.",
+        "premises_sha256": "a6c531358193b349f585f938fd83f9b509a8f7749bcedab9035358fae3d09a49"
+      }
+    ],
+    "links": [],
+    "title": "Read active instructions with one CommonMark block reader",
+    "problem": "An import or a copy of the project rule in code or a comment was accepted, and older copies under other forms of the title were missed.",
+    "options": [
+      {
+        "title": "One block reader for lists, quotations, fences, comments and headings",
+        "chosen": true,
+        "reason": "The rule check, installation, init and single-file check give the same answer, without a dependency."
+      },
+      {
+        "title": "Regular expressions",
+        "chosen": false,
+        "reason": "Random documents showed about 2% wrongly accepted imports, and titles were missed three times in review."
+      },
+      {
+        "title": "Markdown dependency",
+        "chosen": false,
+        "reason": "The package has no dependency and must run directly from its wheel."
+      }
+    ],
+    "before": "Only code between backticks was recognised.",
+    "after_expected": "Inactive text never counts and an older copy is found however its heading is written.",
+    "after_observed": "Headings matched an independent parser on about 307,000 random documents. On about 414,000 others, no import was accepted that the parser places in code or a comment.",
+    "consequences": "The reader is maintained here. A copy with a reworded title is not found. Details are in docs/decisions/rule-contract.md.",
+    "state": "accepted"
+  }
+}

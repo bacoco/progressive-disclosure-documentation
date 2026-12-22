@@ -1,0 +1,80 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "freshness-from-current-files",
+  "version": 4,
+  "recorded_at": "2026-12-22T11:17:11+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "8c9d6966fb247fc7f4e4c310fb76f90161ac49283639e67943e1764776979825"
+      },
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "c7f40e6023f736030ca6d5ea447cbad8de0b7d28a254d19ccd6b07988a3ee94a"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "c1bcd38c918d68ff4b5805d0674077444873fc185153d1ebb6c3330b656c32ce"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "68 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "68ad2ee245ca6e985eaa8dc50e0be36aae520faaa9f66d429b4f9f7a2c01a573"
+      },
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "68ad2ee245ca6e985eaa8dc50e0be36aae520faaa9f66d429b4f9f7a2c01a573"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Compute freshness at each read from fingerprinted files",
+    "problem": "A stored status stays valid on paper after the code it relies on has changed.",
+    "options": [
+      {
+        "title": "Compare recorded fingerprints with current files at each read",
+        "chosen": true,
+        "reason": "The result follows the worktree being read, including uncommitted changes. Files contain no status that a direct reader could mistake for current."
+      },
+      {
+        "title": "Store the status in the record",
+        "chosen": false,
+        "reason": "It becomes false as soon as a source changes without the tool."
+      },
+      {
+        "title": "Compare commit dates",
+        "chosen": false,
+        "reason": "Dates do not show uncommitted changes or whether the relevant file changed."
+      }
+    ],
+    "before": "No freshness information existed for decisions.",
+    "after_expected": "A changed premise, choice or older evidence asks for a new examination.",
+    "after_observed": "Changing or deleting a source, changing only a title, and renewing sources without evidence all returned the review status.",
+    "consequences": "Any byte change in a source asks for review, even when it is unrelated to the decision. A valid status does not prove that the decision is right."
+  }
+}

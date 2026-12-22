@@ -1,0 +1,78 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "instructions-judged-before-write",
+  "version": 3,
+  "recorded_at": "2026-12-22T11:17:54+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "f606cc93ad5046155a2e5ea26959dcc92c5bc48264270b3723a6f67b410bac91"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "78ce07b69f3a402fc5477a17662bec9739ab6d8536fa780b9a0c071cd6f243b5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "2cbdc547141b03aec5bc8f5283920d811d47e7fd15f3a69a444878d1381b5a38"
+      },
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "0d077799bfea3608b28472530fc1867a9a59b4990f9faa9453664f5ad757d0b5"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "title": "Judge both complete instruction files before writing either",
+    "problem": "init and rule installation could add a second copy of the rule or text hidden by an unclosed block, then report it.",
+    "options": [
+      {
+        "title": "Compute both files and write only if the complete result is current",
+        "chosen": true,
+        "reason": "A refusal changes nothing, and both commands follow the same test."
+      },
+      {
+        "title": "Write the half that is valid",
+        "chosen": false,
+        "reason": "The project would look adopted to one reader and not to the other."
+      },
+      {
+        "title": "Repair duplicates automatically",
+        "chosen": false,
+        "reason": "PDD cannot know which copy a person wants to keep."
+      }
+    ],
+    "before": "Conflicts were checked before the additions, not after them.",
+    "after_expected": "Neither command creates a duplicate or hidden instruction.",
+    "after_observed": "Five conflicting projects kept their files unchanged through init, its plan and installation.",
+    "consequences": "init may write no instruction and still create the map, so its rule field must be read. An older PDD section still receives only the missing link.",
+    "state": "accepted"
+  }
+}

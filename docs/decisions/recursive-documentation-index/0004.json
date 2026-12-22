@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "recursive-documentation-index",
+  "version": 4,
+  "recorded_at": "2026-12-22T11:17:22+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/index/sqlite_fts.py",
+        "sha256": "862c62fe6c813ab931454184c523ec3a8572bfecb4d09c372fb20946105dbc4c"
+      },
+      {
+        "path": "src/pdd/index/retrieval.py",
+        "sha256": "2ebb5cc048777b96ce5c143418fd2e68dbe5550e6fbebfe039cb2a634be8cf7b"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_artifacts.py",
+        "sha256": "444b55246d6a80e994dced9ec5dd64062cc059bd09a73ed6172deea9966d6709"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_artifacts.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "e6863e8aaca4f5cc091886ab6da125c5a0bd13f67580ec7c2d24870bc8b9091b"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Index documentation pages in subdirectories",
+    "problem": "pdd index read only the first directory level, so branch maps listed in the manifest could not be found.",
+    "options": [
+      {
+        "title": "Index every Markdown page with its relative path",
+        "chosen": true,
+        "reason": "It covers all generated pages. Top-level paths stay the same."
+      },
+      {
+        "title": "Add an option for recursion",
+        "chosen": false,
+        "reason": "The default index would remain incomplete."
+      }
+    ],
+    "before": "Pages such as tree/src/INDEX.md were absent from the index.",
+    "after_expected": "The index contains every generated page.",
+    "after_observed": "For the example project, the number of indexed pages equals the manifest and the src branch page is found.",
+    "consequences": "Existing indexes gain entries when rebuilt. Consumers that join the path to the documentation directory keep working."
+  }
+}

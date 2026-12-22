@@ -1,0 +1,70 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "evidence-tied-to-choice",
+  "version": 2,
+  "recorded_at": "2026-12-22T11:17:33+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "8c9d6966fb247fc7f4e4c310fb76f90161ac49283639e67943e1764776979825"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "bcc0f949737d02466a4ddf6d922d3742cc8d6b5303dc28618042d5cc2dd0bd1d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "a42e6e3626967edafc8b7cc8029fe125130c2ebc751c4e7ca3d833855f28dea7"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      }
+    ],
+    "title": "Tie evidence and the observed result to the chosen option",
+    "problem": "After a change of the chosen option, evidence obtained for the former option still counted and the decision stayed valid.",
+    "options": [
+      {
+        "title": "Include the chosen title in the evidence fingerprint and leave out the former observation",
+        "chosen": true,
+        "reason": "The change is detected at read time, also in a file edited by hand, and the former text stays in the earlier version."
+      },
+      {
+        "title": "Refuse a new choice without new evidence",
+        "chosen": false,
+        "reason": "A decision is often recorded before its result can be checked."
+      },
+      {
+        "title": "Only document the limit",
+        "chosen": false,
+        "reason": "A reader would trust a result that describes another option."
+      }
+    ],
+    "before": "The fingerprint covered sources and tests only.",
+    "after_expected": "Another choice asks for review until evidence is supplied again.",
+    "after_observed": "An inverted choice was listed as stale through revise and in a file edited by hand. New evidence made the decision valid again.",
+    "consequences": "Evidence recorded by earlier candidates has the former fingerprint and asks for review once. Renaming the chosen option also asks for new evidence. Other changed texts do not.",
+    "state": "accepted"
+  }
+}

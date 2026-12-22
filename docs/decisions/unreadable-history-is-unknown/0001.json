@@ -1,0 +1,75 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "unreadable-history-is-unknown",
+  "version": 1,
+  "recorded_at": "2026-12-22T11:17:01+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "8c9d6966fb247fc7f4e4c310fb76f90161ac49283639e67943e1764776979825"
+      },
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "c7f40e6023f736030ca6d5ea447cbad8de0b7d28a254d19ccd6b07988a3ee94a"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      },
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "c1bcd38c918d68ff4b5805d0674077444873fc185153d1ebb6c3330b656c32ce"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "c8a23afd9958331e011acc5857cdbb7bddbbe7af00c4e118f5a733ce3ad33cc6"
+      },
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "68 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "c8a23afd9958331e011acc5857cdbb7bddbbe7af00c4e118f5a733ce3ad33cc6"
+      }
+    ],
+    "links": [],
+    "title": "Call no decision valid while another history cannot be read",
+    "problem": "When the file of a replacement was damaged, the replaced decision became valid again without a warning.",
+    "options": [
+      {
+        "title": "Report unknown for otherwise valid decisions and name the unreadable one",
+        "chosen": true,
+        "reason": "An unreadable history could replace any decision, so validity cannot be shown."
+      },
+      {
+        "title": "Search the damaged file for the identifier",
+        "chosen": false,
+        "reason": "A truncated or forbidden file gives no answer, and the result would again look certain."
+      },
+      {
+        "title": "Refuse the whole operation",
+        "chosen": false,
+        "reason": "One damaged file would hide every other decision."
+      }
+    ],
+    "before": "Damaged histories were ignored when replacements were computed.",
+    "after_expected": "A replaced decision never returns to valid because its replacement cannot be read.",
+    "after_observed": "With a conflict marker, a forbidden file, a folder instead of a file and a forbidden folder, the older decision was unknown and the damaged one was named.",
+    "consequences": "One damaged file changes the status of all otherwise valid decisions until it is repaired. Their content stays readable.",
+    "state": "accepted"
+  }
+}

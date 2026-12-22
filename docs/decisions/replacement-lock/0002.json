@@ -1,0 +1,85 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "replacement-lock",
+  "version": 2,
+  "recorded_at": "2026-12-22T11:17:30+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "bcc0f949737d02466a4ddf6d922d3742cc8d6b5303dc28618042d5cc2dd0bd1d"
+      },
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "c7f40e6023f736030ca6d5ea447cbad8de0b7d28a254d19ccd6b07988a3ee94a"
+      },
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "8c9d6966fb247fc7f4e4c310fb76f90161ac49283639e67943e1764776979825"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "b47d644b9e7218c51f4fe71a0ef1ef487f04e231e97d6bbc96777a1d4e3c3c22"
+      },
+      {
+        "command": "Two pdd decision revise processes started together, 25 trials with each package",
+        "result": "passed",
+        "summary": "Commit 1c41b58 accepted both 25 times. The corrected code accepted exactly one 25 times. This check is not part of the repository tests.",
+        "premises_sha256": "b47d644b9e7218c51f4fe71a0ef1ef487f04e231e97d6bbc96777a1d4e3c3c22"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      }
+    ],
+    "title": "Lock the journal folder while a replacement is checked and published",
+    "problem": "Exclusive creation protects one version number. Two processes could make two decisions replace each other because each checked before the other had written.",
+    "options": [
+      {
+        "title": "System lock on the journal folder, for replacements only",
+        "chosen": true,
+        "reason": "It leaves no file, the system releases it when the process ends, and other writes stay independent."
+      },
+      {
+        "title": "Lock file created and removed by PDD",
+        "chosen": false,
+        "reason": "It survives a crash and then needs a person to remove it."
+      },
+      {
+        "title": "Lock every write",
+        "chosen": false,
+        "reason": "Other writes cannot create a cycle, and systems without this lock could no longer record anything."
+      },
+      {
+        "title": "Detect the cycle after writing and undo",
+        "chosen": false,
+        "reason": "A published version is never removed."
+      }
+    ],
+    "before": "The check and the write were separate. In 25 trials with two processes, both replacements were accepted 25 times.",
+    "after_expected": "One of two opposite replacements is refused.",
+    "after_observed": "In 25 trials with two processes, exactly one was accepted each time.",
+    "consequences": "Without fcntl, for example on Windows, a write with supersedes is refused. Separate branches are not covered by a lock: after a merge, both decisions ask for review.",
+    "state": "accepted"
+  }
+}

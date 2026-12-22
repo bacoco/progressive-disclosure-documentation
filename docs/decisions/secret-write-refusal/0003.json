@@ -1,0 +1,70 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "secret-write-refusal",
+  "version": 3,
+  "recorded_at": "2026-12-22T11:17:10+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Examined again after two reviews of commit 1c41b58. GitLab and npm tokens are now recognised, and reading a variable such as os.environ is no longer refused.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/secret_guard.py",
+        "sha256": "f6fb8a6494066ba53c9d8e605a1eb6c7c21ef19e917011fddb1f3592568488dc"
+      },
+      {
+        "path": "src/pdd/resources/secret-patterns.json",
+        "sha256": "35a83852e228b915031d07429df3bac68db4e5931c2b23742d70f179ee8c8ca9"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "c1bcd38c918d68ff4b5805d0674077444873fc185153d1ebb6c3330b656c32ce"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "68 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "2fa24c984f2e6902a4d5f110238c9404bf4d243bf950671214c9e7aad1c7da15"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      }
+    ],
+    "state": "accepted",
+    "title": "Refuse a write that looks like a secret and mask it when read",
+    "problem": "A secret committed in a decision remains in Git history.",
+    "options": [
+      {
+        "title": "Refuse the write, and mask values already present in files",
+        "chosen": true,
+        "reason": "Nothing reaches the disk, the author sees which field to correct, and output does not spread an existing secret."
+      },
+      {
+        "title": "Mask the value and save the rest",
+        "chosen": false,
+        "reason": "The author would not know that the recorded text differs from the submitted text."
+      },
+      {
+        "title": "External scanner",
+        "chosen": false,
+        "reason": "It would add a dependency and an installation step to a local tool."
+      }
+    ],
+    "before": "No filter existed.",
+    "after_expected": "Recognised secrets are neither written nor repeated in errors.",
+    "after_observed": "Eleven fictional secrets were refused in two fields without appearing in the error. Three ways to read an environment variable were accepted.",
+    "consequences": "Patterns can miss a secret or refuse harmless text. They are kept in a separate file. Masked output does not clean an existing file or Git history."
+  }
+}

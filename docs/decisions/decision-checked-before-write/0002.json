@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "decision-checked-before-write",
+  "version": 2,
+  "recorded_at": "2026-12-22T11:17:26+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "bcc0f949737d02466a4ddf6d922d3742cc8d6b5303dc28618042d5cc2dd0bd1d"
+      },
+      {
+        "path": "src/pdd/decision_format.py",
+        "sha256": "0d520dd5352f4de46757a348d4dbb52d2c6552766018cea32abd8e62a8d738dc"
+      },
+      {
+        "path": "src/pdd/resources/decisions.json",
+        "sha256": "596978a18d4a5319b9078af4ba56c62a35d8149ed7a919be79a011d19719b18e"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "cf16d1023f15e0e940263963d92c7b2595916920ca463478873329e8ddbfbd7a"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      }
+    ],
+    "title": "Check the complete version and its freshness before writing it",
+    "problem": "Only the arguments were checked. A 201st link was written and then made the decision unreadable. An unreadable file of another decision made a successful write look like a failure.",
+    "options": [
+      {
+        "title": "Validate the final document and compute its freshness, then publish as the last step",
+        "chosen": true,
+        "reason": "A refusal always means that nothing was written, and one function defines what can be written and read."
+      },
+      {
+        "title": "Raise the limits",
+        "chosen": false,
+        "reason": "Any total limit can still be reached by successive links."
+      },
+      {
+        "title": "Write, read again, then delete on failure",
+        "chosen": false,
+        "reason": "It breaks the rule that a published version is never removed, and another process could read it meanwhile."
+      }
+    ],
+    "before": "Input limits applied to one call. Totals were discovered at the next read, after the file existed.",
+    "after_expected": "A refused call leaves the files unchanged and a written version can always be read.",
+    "after_observed": "The 201st link and the 101st source or test were refused without a write. Writes succeeded beside four kinds of unreadable decisions.",
+    "consequences": "Totals are part of the stored format: 200 links, 100 sources, 100 tests, 50 evidence items. The rules of choice also apply when a file edited by hand is read.",
+    "state": "accepted"
+  }
+}

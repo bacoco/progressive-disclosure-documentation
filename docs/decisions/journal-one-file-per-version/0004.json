@@ -1,0 +1,89 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "journal-one-file-per-version",
+  "version": 4,
+  "recorded_at": "2026-12-22T11:17:13+00:00",
+  "base_commit": "5b839e62b82f438d408178650057b630d01312b5",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [
+      "Files are versioned in Git",
+      "No new dependency",
+      "Readers never see a partial file"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "c7f40e6023f736030ca6d5ea447cbad8de0b7d28a254d19ccd6b07988a3ee94a"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "bcc0f949737d02466a4ddf6d922d3742cc8d6b5303dc28618042d5cc2dd0bd1d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "c1bcd38c918d68ff4b5805d0674077444873fc185153d1ebb6c3330b656c32ce"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py",
+        "result": "passed",
+        "summary": "68 tests passed on macOS with Python 3.11.",
+        "premises_sha256": "7d90e68d2672350320e8ed7c038996164d2cc344c07a14543a9e97fa753cd93e"
+      },
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py",
+        "result": "passed",
+        "summary": "20 tests passed on macOS with Python 3.11. 19 of them failed on commit 1c41b58.",
+        "premises_sha256": "7d90e68d2672350320e8ed7c038996164d2cc344c07a14543a9e97fa753cd93e"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Store each version of a decision in its own file",
+    "problem": "Several people and agents can revise the same decision at once. No version may be overwritten silently.",
+    "options": [
+      {
+        "title": "One immutable file per version, created exclusively",
+        "chosen": true,
+        "reason": "Creating version N+1 fails if it exists, so the file system selects one writer. History cannot be rewritten by the tool, and Git reports a conflict when two branches add the same version."
+      },
+      {
+        "title": "One JSON file per decision with a lock",
+        "chosen": false,
+        "reason": "It rewrites the whole history at each change. The standard library has no portable file lock, and a lock file can survive a crash."
+      },
+      {
+        "title": "One JSON Lines file for the project",
+        "chosen": false,
+        "reason": "Unrelated decisions on two branches would conflict at the end of the same file."
+      },
+      {
+        "title": "SQLite database",
+        "chosen": false,
+        "reason": "Changes cannot be reviewed or merged in Git."
+      }
+    ],
+    "before": "No decision storage existed.",
+    "after_expected": "One concurrent writer succeeds and every other writer gets an error without any write.",
+    "after_observed": "With eight threads released together, one write succeeded and seven were refused, for creation and for revision.",
+    "consequences": "Each version repeats the full content. Exclusive creation protects one version number. Relations between decisions need the lock described in replacement-lock. A killed process can leave a hidden temporary file, and PDD removes only the one it created."
+  }
+}
