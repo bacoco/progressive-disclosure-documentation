@@ -36,7 +36,12 @@ def cmd_inventory(args: argparse.Namespace) -> int:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
-    print(json.dumps(initialize(args.repo, plan=args.plan), indent=2))
+    try:
+        result = initialize(args.repo, plan=args.plan)
+    except (OSError, ValueError) as error:
+        print(f"pdd init: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
     return 0
 
 

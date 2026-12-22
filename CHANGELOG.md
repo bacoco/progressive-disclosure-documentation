@@ -12,8 +12,10 @@
   instruction file, with or without its active imports.
 - `pdd init` adds this rule to projects without a PDD section and reports its status in
   a new `rule` field. Existing PDD sections are left unchanged, and no instruction is
-  written when the complete result would not be current.
-- The package version is 0.3.0, and the wheel no longer embeds the repository README.
+  written when the complete result would not be current or would be hidden by an
+  unclosed block. Files that share content through a hard link keep it.
+- `pdd init` prints one line and exits with 2 when it refuses, instead of a Python trace.
+- The package version is 0.3.1, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new

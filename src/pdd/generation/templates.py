@@ -18,12 +18,6 @@ def okf_frontmatter(
     resource: str = "",
     tags: list[str] | None = None,
 ) -> str:
-    """Render an Open Knowledge Format (OKF) YAML frontmatter block.
-
-    OKF (Google, Apache-2.0) is a Markdown + YAML-frontmatter convention. Emitting it makes the
-    generated documentation a portable, standard artifact that any OKF-aware consumer can read.
-    Built as plain text on purpose: the engine keeps zero third-party dependencies.
-    """
     lines = ["---", f"type: {doc_type}", f"title: {_yaml_quote(title)}"]
     if description:
         lines.append(f"description: {_yaml_quote(description)}")

@@ -114,7 +114,6 @@ def verify_owned_pages(
         raise ValueError(f"Linked generated path: {manifest}")
     previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
     same_output = Path(previous.get("docs_root", "")).resolve() == out.resolve()
-    # The project receipt has its own location and stores byte hashes by relative path.
     hashes = previous.get(hash_key, {}) if same_output or portable else {}
     stale = []
     for name in sorted(set(pages) | hashes.keys()):

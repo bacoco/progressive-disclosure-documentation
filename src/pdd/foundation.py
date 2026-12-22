@@ -10,7 +10,8 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, with_import, with_rule,
+    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, stored, with_import, with_rule,
+    write_instructions,
 )
 
 
@@ -32,7 +33,7 @@ def map_project(repo: str | Path) -> dict[str, object]:
 def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
     agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
-    before = {path: path.read_bytes() if path.exists() else b"" for path in (agents, claude)}
+    before = {path: stored(path) for path in (agents, claude)}
     after = dict(before)
     if not has_navigation(before[agents]):
         after[agents] = appended(before[agents], resource_bytes("navigation.md"))
@@ -42,20 +43,17 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
         after[claude] = linked
     older_section = (has_navigation(before[agents]) and after[agents] == before[agents]
                      and not has_conflict(root, after))
-    pending = []
-    if older_section or project_status(root, after) == "regle_a_jour":
-        pending = [(path, after[path][len(before[path]):]) for path in after if after[path] != before[path]]
+    if not older_section and not (has_navigation(after[agents]) and project_status(root, after) == "regle_a_jour"):
+        after = before
     if plan:
-        return {"append": [path.name for path, _ in pending], "output": "docs/pdd", "writes": False,
+        return {"append": [path.name for path in after if after[path] != before[path]], "output": "docs/pdd", "writes": False,
                 "rule": check_rule(root)["status"]}
     out = root / "docs/pdd"
     navigation, _ = tree_pages(scan_repo(root), out, None)
     verify_owned_pages(out, root / ".pdd/manifest.json",
                        ["INDEX.md", "sources.md", "architecture.md", *navigation],
                        hash_key="generated_sha256", portable=True)
-    for path, addition in pending:
-        with path.open("ab") as target:
-            target.write(addition)
+    write_instructions(before, after)
     return {**map_project(root), "rule": check_rule(root)["status"]}
 
 
