@@ -12,6 +12,11 @@ def _patterns() -> dict[str, re.Pattern[str]]:
     return {name: re.compile(pattern) for name, pattern in resource_json("secret-patterns.json").items()}
 
 
+@cache
+def _mask() -> str:
+    return message("secret.masked")
+
+
 def is_secret_path(path: PurePath) -> bool:
     return path.name.startswith(".env") or path.suffix.lower() in {".pem", ".key"}
 
@@ -31,7 +36,7 @@ def secret_in(value: object, field: str = "") -> dict[str, str] | None:
 def masked(value: object) -> object:
     if isinstance(value, str):
         for pattern in _patterns().values():
-            value = pattern.sub(message("secret.masked"), value)
+            value = pattern.sub(_mask(), value)
         return value
     if isinstance(value, dict):
         return {key: masked(item) for key, item in value.items()}

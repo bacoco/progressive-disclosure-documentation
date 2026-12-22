@@ -4,10 +4,10 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pdd.decision_format import chosen, is_complete, problem
+from pdd.decision_format import choice, is_ambiguous, is_complete, problem
 from pdd.decision_store import (
     JOURNAL, DecisionError, base_commit, exists, fingerprint, identifiers, load, project_root, publish,
-    replacement_lock, require_versionable,
+    replacement_lock, require_present, require_unused, require_versionable, tracked_versions,
 )
 from pdd.decision_views import assessment, get_decision, list_decisions, load_all, premises_digest, search_decisions
 from pdd.resources import resource_json
@@ -59,6 +59,9 @@ def _write(root: Path, arguments: dict, content: dict, earlier: list[dict]) -> d
     identifier, version = arguments["id"], len(earlier) + 1
     if not is_complete(content):
         raise DecisionError("incomplete_decision")
+    if is_ambiguous(content):
+        raise DecisionError("ambiguous_options")
+    require_unused(root, identifier, version)
     require_versionable(root, [f"{JOURNAL}/{identifier}/{version:04d}.json",
                                *(item["path"] for item in content["sources"] + content["tests"])])
     revision = {
@@ -77,6 +80,7 @@ def _write(root: Path, arguments: dict, content: dict, earlier: list[dict]) -> d
 
 def _record(root: Path, arguments: dict) -> dict[str, object]:
     identifier = arguments["id"]
+    require_present(root, identifier, tracked_versions(root))
     if exists(root, identifier):
         raise DecisionError("already_exists")
     content = {key: value for key, value in arguments.items() if key not in ("id", "author")}
@@ -106,8 +110,11 @@ def _revise(root: Path, arguments: dict) -> dict[str, object]:
 
     def change(content: dict) -> dict:
         merged = _merged(root, content, changes)
-        if chosen(merged) != chosen(content) and "after_observed" not in changes:
+        if choice(merged) != choice(content) and "after_observed" not in changes:
             merged.pop("after_observed", None)
+        if is_ambiguous(content) and "evidence" not in changes:
+            digest = premises_digest(content)
+            merged["evidence"] = [{**item, "premises_sha256": digest} for item in content["evidence"]]
         return merged
 
     return _replacing(root, arguments["id"], changes.get("supersedes", []), lambda: _next(root, arguments, change))
@@ -116,7 +123,7 @@ def _revise(root: Path, arguments: dict) -> dict[str, object]:
 def _link(root: Path, arguments: dict) -> dict[str, object]:
     relation, target = arguments["relation"], arguments["target"]
     kind = {"source": "sources", "test": "tests"}.get(relation)
-    if relation == "decision" and target not in identifiers(root):
+    if relation == "decision" and target not in identifiers(root, tracked_versions(root)):
         raise DecisionError("not_found")
 
     def change(content: dict) -> dict:

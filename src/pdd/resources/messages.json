@@ -26,6 +26,8 @@
   "decision.invalid_path": "The path is linked, missing, reserved or outside the project",
   "decision.not_versionable": "Git ignores this path, so the project would not keep it",
   "decision.not_found": "No decision has this identifier",
+  "decision.ambiguous_options": "Two options have the same title, ignoring case and spaces. Give each option its own title. Nothing was written",
+  "decision.missing_revision": "Git has these versions, but their files are missing. Restore them before changing this decision, or record another identifier",
   "decision.already_exists": "A decision already has this identifier. Revise it instead",
   "decision.version_conflict": "The decision changed after it was read. Read it again before revising it",
   "decision.circular_replacement": "These decisions would replace each other",

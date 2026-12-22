@@ -75,6 +75,33 @@ def require_versionable(root: Path, paths: list[str]) -> None:
         raise DecisionError("io_error", reason="git check-ignore")
 
 
+def tracked_versions(root: Path) -> dict[str, set[int]]:
+    if not _uses_git(root):
+        return {}
+    listings = [_git(root, "ls-files", "-z", "--", str(JOURNAL))]
+    if base_commit(root):
+        listings.append(_git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", f"{JOURNAL}/"))
+    if any(found.returncode for found in listings):
+        raise DecisionError("io_error", reason="git journal files")
+    versions: dict[str, set[int]] = {}
+    for name in b"".join(found.stdout for found in listings).split(b"\0"):
+        path = PurePosixPath(os.fsdecode(name))
+        if path.parent.parent == JOURNAL and _REVISION.fullmatch(path.name):
+            versions.setdefault(path.parent.name, set()).add(int(path.stem))
+    return versions
+
+
+def require_unused(root: Path, identifier: str, version: int) -> None:
+    relative = JOURNAL / identifier / f"{version:04d}.json"
+    if base_commit(root) is None or os.path.lexists(_plain(root, relative)):
+        return
+    found = _git(root, "log", "-1", "--full-history", "--format=%H", "HEAD", "--", str(relative))
+    if found.returncode:
+        raise DecisionError("io_error", reason="git log")
+    if found.stdout:
+        raise DecisionError("missing_revision", id=identifier, versions=[version])
+
+
 def _plain(root: Path, relative: PurePosixPath) -> Path:
     path = root
     for part in relative.parts:
@@ -129,14 +156,20 @@ def _is_history(path: Path) -> bool:
         return True
 
 
-def identifiers(root: Path) -> list[str]:
+def identifiers(root: Path, tracked: dict[str, set[int]]) -> list[str]:
     journal = _plain(root, JOURNAL)
-    if not journal.is_dir():
-        return []
-    return sorted(path.name for path in journal.iterdir() if _is_history(path))
+    found = [path.name for path in journal.iterdir() if _is_history(path)] if journal.is_dir() else []
+    return sorted({*found, *tracked})
 
 
-def load(root: Path, identifier: str) -> list[dict]:
+def require_present(root: Path, identifier: str, tracked: dict[str, set[int]]) -> None:
+    present = {int(path.stem) for path in _revisions(_plain(root, JOURNAL / identifier))}
+    if missing := tracked.get(identifier, set()) - present:
+        raise DecisionError("missing_revision", id=identifier, versions=sorted(missing))
+
+
+def load(root: Path, identifier: str, tracked: dict[str, set[int]] | None = None) -> list[dict]:
+    require_present(root, identifier, tracked_versions(root) if tracked is None else tracked)
     paths = _revisions(_plain(root, JOURNAL / identifier))
     if not paths:
         raise DecisionError("not_found")
@@ -167,7 +200,10 @@ def replacement_lock(root: Path) -> Iterator[None]:
 def publish(root: Path, revision: dict) -> str:
     relative = JOURNAL / revision["id"] / f"{revision['version']:04d}.json"
     target = _plain(root, relative)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except (FileExistsError, NotADirectoryError):
+        raise DecisionError("invalid_path") from None
     temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
     try:
         handle = temporary.open("x", encoding="utf-8", newline="\n")

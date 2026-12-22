@@ -301,7 +301,7 @@ def test_secrets_are_blocked_and_never_echoed(repo, kind):
 def test_ordinary_prose_about_secrets_is_accepted(repo):
     execute(repo, "record", decision(
         problem="Le token: expiration après une heure. Le mot de passe reste masqué.",
-        after_expected="token = os.environ['X_TOKEN'], secret=process.env.X_SECRET et PASSWORD=${DB_PASSWORD}",
+        after_expected="token = os.environ['X_TOKEN'], secret=process.env.X_SECRET\nPASSWORD=${DB_PASSWORD}",
         before="Index pk_commandes_identifiant_client et risk-based-approach-to-delivery.",
         consequences="Voir https://example.invalid:8080/a@b et le commit " + "0123456789abcdef" * 2))
     assert len(files(repo)) == 1

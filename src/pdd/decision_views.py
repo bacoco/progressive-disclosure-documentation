@@ -5,22 +5,23 @@ import json
 import sqlite3
 from pathlib import Path
 
-from pdd.decision_format import chosen
-from pdd.decision_store import DecisionError, identifiers, load, premise_state
+from pdd.decision_format import choice, is_ambiguous
+from pdd.decision_store import DecisionError, identifiers, load, premise_state, tracked_versions
 from pdd.index.retrieval import search_connection
 from pdd.index.sqlite_fts import fill_index
 
 
 def premises_digest(content: dict) -> str:
     pairs = sorted({(item["path"], item["sha256"]) for item in content["sources"] + content["tests"]})
-    return hashlib.sha256(json.dumps([pairs, chosen(content)]).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([pairs, choice(content)]).encode()).hexdigest()
 
 
 def load_all(root: Path) -> tuple[dict[str, list[dict]], dict[str, str]]:
     readable, damaged = {}, {}
-    for identifier in identifiers(root):
+    tracked = tracked_versions(root)
+    for identifier in identifiers(root, tracked):
         try:
-            readable[identifier] = load(root, identifier)
+            readable[identifier] = load(root, identifier, tracked)
         except DecisionError as error:
             damaged[identifier] = error.code
     return readable, damaged
@@ -49,7 +50,7 @@ def assessment(root: Path, readable: dict[str, list[dict]], damaged: dict[str, s
         freshness = "à réexaminer"
     elif replaced_by:
         freshness = "remplacée"
-    elif stale or any(item["state"] != "unchanged" for item in premises):
+    elif stale or is_ambiguous(content) or any(item["state"] != "unchanged" for item in premises):
         freshness = "à réexaminer"
     else:
         freshness = "valide" if premises and not damaged else "inconnue"

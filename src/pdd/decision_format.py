@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import unicodedata
 from functools import cache
 
 from pdd.resources import resource_json
@@ -14,6 +15,16 @@ def _schema() -> dict:
 
 def chosen(content: dict) -> list[str]:
     return [option["title"] for option in content["options"] if option["chosen"]]
+
+
+def is_ambiguous(content: dict) -> bool:
+    titles = [" ".join(unicodedata.normalize("NFKC", option["title"]).casefold().split())
+              for option in content["options"]]
+    return len(set(titles)) < len(titles)
+
+
+def choice(content: dict) -> list:
+    return content["options"] if is_ambiguous(content) else chosen(content)
 
 
 def is_complete(content: dict) -> bool:

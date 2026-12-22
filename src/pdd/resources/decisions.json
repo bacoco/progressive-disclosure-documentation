@@ -654,7 +654,7 @@
         }
       },
       "maxItems": 50,
-      "description": "Every option considered. An accepted decision has exactly one chosen option.",
+      "description": "Every option considered. Titles must differ. An accepted decision has exactly one chosen option.",
       "minItems": 1
     },
     "sole_constraint": {
