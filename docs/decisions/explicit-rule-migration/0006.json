@@ -1,0 +1,77 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "explicit-rule-migration",
+  "version": 6,
+  "recorded_at": "2026-12-22T15:24:37+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "tests/test_init.py now expects exit code 2 from map instead of a Python exception. Nothing about the migration changed.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "688a338462b18b675f7a2360733da4112216561b08cbb64608b6f720bee4a2c5"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_init_integrity.py",
+        "sha256": "b54f7694d494862bb1e72b4808c19fde83fdf5017c87f4fcfc7c16ba419f9922"
+      },
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      },
+      {
+        "path": "tests/test_init.py",
+        "sha256": "922857325cb0474d1a8758b877a5aff790ec1410598bd92b644b264e1d963485"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_init_integrity.py tests/test_rule_contract.py tests/test_init.py",
+        "result": "failed",
+        "summary": "1 failed, 63 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "c1f625e2bc7f3654a324c66388dc055581fa4932ef75b82594f817cd6d7ccad4"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Migrate older projects only through an explicit installation",
+    "problem": "Existing scripts call init on projects whose instructions belong to someone else.",
+    "options": [
+      {
+        "title": "init reports, pdd rule --install migrates",
+        "chosen": true,
+        "reason": "The current use of init does not change and the status shows what remains to be done."
+      },
+      {
+        "title": "Migrate from init",
+        "chosen": false,
+        "reason": "It would edit instructions without a request."
+      }
+    ],
+    "before": "init accepted any older PDD section in silence.",
+    "after_expected": "An older section keeps its text until someone asks for the rule.",
+    "after_observed": "init kept older sections and added only the missing link for Claude Code.",
+    "consequences": "Someone must run the second command in each older project."
+  }
+}

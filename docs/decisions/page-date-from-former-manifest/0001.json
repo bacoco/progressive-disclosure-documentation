@@ -1,0 +1,81 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "page-date-from-former-manifest",
+  "version": 1,
+  "recorded_at": "2026-12-22T15:24:00+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "c0e4b18ac69e0f2ea1dc69753fe456d10d7aaad597d1e31cf59f7d8d73aba97f"
+      },
+      {
+        "path": "src/pdd/artifacts/manifest.py",
+        "sha256": "a7fcb463e9aaef8ec8965b6b6de8de582492f3022165600d72ef9b2dd627eba7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_page_ownership.py",
+        "sha256": "d1dd9c2cf1677f2639eda3d481bd5bbbed1de9d5942d29e22537da3b1ac05db3"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_page_ownership.py",
+        "result": "passed",
+        "summary": "42 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "0fee03fb50d0bec1b74f5114706ccb26af7174293e65fcdf7bb1adae957ef721"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "0fee03fb50d0bec1b74f5114706ccb26af7174293e65fcdf7bb1adae957ef721"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Take the date of a page without a recorded hash from the former manifest",
+    "problem": "A page made by a version that recorded no page hashes was rebuilt with the timestamp read on the page itself. Review B of 68f7042 replaced only that line with timestamp: VALIDATION-HUMAINE in a page made by 0.3.1. update returned 0 and wrote timestamp: 2026-12-22 over it.",
+    "options": [
+      {
+        "title": "Use the date of generated_at in the former manifest",
+        "chosen": true,
+        "reason": "Every version since the first one writes generated_at in the same run as the pages, so the date no longer comes from the page that is being judged."
+      },
+      {
+        "title": "Use the date written on the page",
+        "chosen": false,
+        "reason": "It accepts a value that the generator did not produce, as review B showed."
+      },
+      {
+        "title": "Use the date of the tree pages proven by their hash",
+        "chosen": false,
+        "reason": "Versions before 339a82b wrote no tree pages, while the manifest date exists in all of them."
+      },
+      {
+        "title": "Accept any date in the format of the generator",
+        "chosen": false,
+        "reason": "A person can write another valid date, and that edit would be lost."
+      },
+      {
+        "title": "Refuse every page without a recorded hash",
+        "chosen": false,
+        "reason": "Every project generated before page hashes would have to move its pages once."
+      }
+    ],
+    "before": "A page whose only change was its timestamp line was replaced with exit code 0.",
+    "after_expected": "That page is refused with exit code 2 and stays unchanged, and unedited pages of earlier versions are still updated.",
+    "after_observed": "Review B's case with the 0.3.1 wheel returned 2 and kept timestamp: VALIDATION-HUMAINE. Unedited 0.3.1 pages were updated with 0.",
+    "consequences": "The date of generated_at and the date one minute earlier are accepted, so a run across midnight is still recognised. A page generated in another time zone than the update, or with a manifest without a readable generated_at, is refused and must be moved once."
+  }
+}

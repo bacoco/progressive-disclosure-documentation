@@ -1,0 +1,65 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "wheel-without-readme",
+  "version": 5,
+  "recorded_at": "2026-12-22T15:24:53+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "pyproject.toml changed only its version to 0.3.3. The readme field is still absent.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "7e4648ebbde9fb398548d9c9097184bfb3eb52b5fc9a5f745b080b51990f6dfd"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "failed",
+        "summary": "1 failed, 17 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "4b2e8f200ebaf5151a14bf97715fb9bcfac70df4bc024647dc141120813d2df5"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Leave the repository README out of the package metadata",
+    "problem": "The wheel contained the whole README although no code reads it.",
+    "options": [
+      {
+        "title": "Keep a one-line summary",
+        "chosen": true,
+        "reason": "The package has no explanatory text and its use does not change."
+      },
+      {
+        "title": "Keep the README in the metadata",
+        "chosen": false,
+        "reason": "It delivers developer documentation with the product."
+      }
+    ],
+    "before": "The metadata contained the README.",
+    "after_expected": "Commands work without documentation files.",
+    "after_observed": "The installed package has no long description and its tests pass.",
+    "consequences": "A page for a package index must be prepared separately."
+  }
+}

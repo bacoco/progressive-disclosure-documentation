@@ -1,0 +1,73 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "one-reader-for-instruction-files",
+  "version": 6,
+  "recorded_at": "2026-12-22T15:24:46+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "cli.py changed only for map, generate, convert and update. rule --file is unchanged.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      },
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "3ff76aac64341b6f5233a4ca6c5400e2f1e2004e541046444d1d458268c3654d"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py",
+        "result": "passed",
+        "summary": "120 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "e5dfa99f664d18ab554dfd5dccdc7104925f2d351c9f00c6feb6c7a797804d2a"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Offer one command to check a single instruction file",
+    "problem": "User profiles are outside projects, and a second import reader gave opposite results on the same file.",
+    "options": [
+      {
+        "title": "pdd rule --file, with --imports when needed",
+        "chosen": true,
+        "reason": "Every consumer uses the same reader and receives the files that were read."
+      },
+      {
+        "title": "A reader in each consumer",
+        "chosen": false,
+        "reason": "The two readers had already disagreed."
+      }
+    ],
+    "before": "Only projects could be checked.",
+    "after_expected": "A profile and a project get the same answer for the same text.",
+    "after_observed": "Profiles with and without imports returned the expected status and list of files.",
+    "consequences": "The names and fields of this command are a public contract."
+  }
+}

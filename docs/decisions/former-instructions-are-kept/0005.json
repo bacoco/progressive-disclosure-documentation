@@ -1,0 +1,101 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "former-instructions-are-kept",
+  "version": 5,
+  "recorded_at": "2026-12-22T15:24:17+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Former pages and receipts are now kept too, under the rules of former-pages-are-kept.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "c2914fb613d3fe4026ed796029958ab9c1ca52c935de74a30b7fc9fc76d1296d"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      },
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "688a338462b18b675f7a2360733da4112216561b08cbb64608b6f720bee4a2c5"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "c8fd62c22c4da3d94a8514094c3ec9a2c09fc41f9a29175fd1f62b13fbd9068e"
+      },
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "c809f60ad218f3cd68bad62fcba2b0ee2d033bea1596b95695ec8eefd28c7420"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py tests/test_generated_recovery.py",
+        "result": "passed",
+        "summary": "62 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "31c32fa4b1ef233666d30bdc3e4f9b259bd729dfa1863b3c99a1989237a3e646"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "31c32fa4b1ef233666d30bdc3e4f9b259bd729dfa1863b3c99a1989237a3e646"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep the former file when an instruction file is replaced",
+    "problem": "A program that had opened an instruction file before its replacement could write to the former file after PDD had removed it. The text was lost and the command reported success.",
+    "options": [
+      {
+        "title": "Move the former file, without copying it, to .pdd/recovery and never empty that folder",
+        "chosen": true,
+        "reason": "The open program still writes to a file that the author can read, however late it writes."
+      },
+      {
+        "title": "Wait longer before removing the former file",
+        "chosen": false,
+        "reason": "A delay only moves the limit."
+      },
+      {
+        "title": "Write in place",
+        "chosen": false,
+        "reason": "A stopped command could leave half of a file, and other names of the same file would change."
+      },
+      {
+        "title": "Keep every former map and receipt too",
+        "chosen": false,
+        "reason": "The folder would grow at each run with text that PDD can generate again."
+      }
+    ],
+    "before": "The former file was removed 20 ms after the exchange. Four late writes of four were lost.",
+    "after_expected": "Text written at any time to a former instruction file can be read by its author.",
+    "after_observed": "Late writes were found in the kept file in all 42 trials of 48 where the instructions had been replaced. In the six others, the edit stayed in the active file.",
+    "consequences": "The project owner must remove these files when they are no longer needed. A write after the end of the command is reported by the next command. Pages and receipts are kept in another folder and removed by a later run when unchanged, see former-pages-are-kept."
+  }
+}

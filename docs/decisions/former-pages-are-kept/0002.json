@@ -1,0 +1,102 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "former-pages-are-kept",
+  "version": 2,
+  "recorded_at": "2026-12-22T15:24:05+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Trace the review and the change.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "c2914fb613d3fe4026ed796029958ab9c1ca52c935de74a30b7fc9fc76d1296d"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "c0e4b18ac69e0f2ea1dc69753fe456d10d7aaad597d1e31cf59f7d8d73aba97f"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "c809f60ad218f3cd68bad62fcba2b0ee2d033bea1596b95695ec8eefd28c7420"
+      },
+      {
+        "path": "tests/test_safe_write.py",
+        "sha256": "e1be4ffc50d9098f2d0d2cba2fc4ed4dc782a9c3ada4bd94654bfff09ad8e182"
+      },
+      {
+        "path": "tests/test_init.py",
+        "sha256": "922857325cb0474d1a8758b877a5aff790ec1410598bd92b644b264e1d963485"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_generated_recovery.py tests/test_safe_write.py tests/test_init.py",
+        "result": "passed",
+        "summary": "95 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "7e94343e270e3d1855ce340cb41f048a2964cd78bfe58bcf2cb95bf3f6710d85"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "7e94343e270e3d1855ce340cb41f048a2964cd78bfe58bcf2cb95bf3f6710d85"
+      }
+    ],
+    "links": [
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep former pages and receipts until a later run finds them unchanged",
+    "problem": "Review B of 68f7042 opened docs/pdd/INDEX.md to append, changed the map with a README, ran map and wrote through the held descriptor. map returned 0, the former file had no name, and the text was lost once it was closed.",
+    "options": [
+      {
+        "title": "Keep them under .pdd/recovery-generated and remove unchanged folders at the next run that writes pages",
+        "chosen": true,
+        "reason": "The late text stays in a file that a person can read, the commands report it with exit code 3, and the folder holds only the last run and the files that need a person."
+      },
+      {
+        "title": "Keep every former page and receipt forever",
+        "chosen": false,
+        "reason": "The folder would grow at each run with text that PDD can generate again."
+      },
+      {
+        "title": "Write pages in place",
+        "chosen": false,
+        "reason": "A stopped command could leave half a page, and an edit made during the write could not be detected."
+      },
+      {
+        "title": "Keep them in .pdd/recovery with the instructions",
+        "chosen": false,
+        "reason": "That folder is never emptied, and removing unchanged pages there could one day touch instructions of a person. Several branches also have a page named INDEX.md."
+      },
+      {
+        "title": "Keep the limit and document it",
+        "chosen": false,
+        "reason": "The text is lost while the command reports success."
+      }
+    ],
+    "before": "A late write to a page replaced by map, generate, update or convert was lost, and the command returned 0.",
+    "after_expected": "The late text is kept, reported in to_recover with exit code 3 until a person moves it, and unchanged former pages do not accumulate.",
+    "after_observed": "The text was found in .pdd/recovery-generated/<id>/INDEX.md.former, the next map returned 3, rule --repo listed it, and map returned 0 once it was moved. After three runs without late writes one folder remained. git add -A staged none of them.",
+    "consequences": "Each page is kept at its path below the output folder. The next run that writes pages removes the folders of earlier runs whose files all match expected.json, so a program that keeps a page open across two such runs still loses what it writes after the second one. A folder with another file stays. The commands refuse to write when this folder cannot be created. Files written by inventory, review and index are not kept."
+  }
+}

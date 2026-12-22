@@ -1,0 +1,97 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "pages-replaced-only-when-proven",
+  "version": 4,
+  "recorded_at": "2026-12-22T15:24:12+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Review B of 68f7042 refused the date read on the page. Its date now comes from the former manifest, as recorded in page-date-from-former-manifest.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "c0e4b18ac69e0f2ea1dc69753fe456d10d7aaad597d1e31cf59f7d8d73aba97f"
+      },
+      {
+        "path": "src/pdd/generation/navigation.py",
+        "sha256": "6351c935314e893eb57cba1caac31bef8d7ef54a882f40f8f79b8e337fc72308"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_page_ownership.py",
+        "sha256": "d1dd9c2cf1677f2639eda3d481bd5bbbed1de9d5942d29e22537da3b1ac05db3"
+      },
+      {
+        "path": "tests/test_navigation.py",
+        "sha256": "e467dd1d42b93d30baaeb5946fd0a0aa1038c41dae8d135117066fe85c7bc389"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_page_ownership.py tests/test_navigation.py",
+        "result": "passed",
+        "summary": "44 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "25ab8518aa19b4bcfe737a174d011dc358456fd390def4eaff9d6955bbcbd907"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "25ab8518aa19b4bcfe737a174d011dc358456fd390def4eaff9d6955bbcbd907"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/12"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Replace a generated page only when its origin is proven",
+    "problem": "generate, update and convert replaced INDEX.md, sources.md and architecture.md without checking who wrote them. With docs as output, human pages were lost.",
+    "options": [
+      {
+        "title": "Compare every page with the recorded hash, and refuse everything otherwise",
+        "chosen": true,
+        "reason": "It is the rule already used by init and map, and a refusal loses nothing."
+      },
+      {
+        "title": "Move the human page aside and write the new one",
+        "chosen": false,
+        "reason": "The page of a person would disappear from its address without a request."
+      },
+      {
+        "title": "Recognise generated pages by their title or front matter",
+        "chosen": false,
+        "reason": "A person can edit a generated page and keep both."
+      },
+      {
+        "title": "Refuse every page made by a version without hashes",
+        "chosen": false,
+        "reason": "Every existing project would have to move its pages once."
+      }
+    ],
+    "before": "The three commands replaced a human architecture.md and exited with 0.",
+    "after_expected": "A page written or edited by a person is never replaced, and pages of earlier versions can still be updated.",
+    "after_observed": "The three commands refused with exit code 2 and wrote nothing. Unedited pages made by eight earlier versions were updated and edited ones were refused, 96 cases of 96.",
+    "consequences": "For a manifest without page hashes, the stored inventory and the date of the stored manifest must produce the same text. If either was replaced first, the page must be moved once. The commands, map included, print one line and exit with 2 instead of a Python trace."
+  }
+}

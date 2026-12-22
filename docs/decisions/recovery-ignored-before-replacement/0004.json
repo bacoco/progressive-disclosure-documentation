@@ -1,0 +1,102 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "recovery-ignored-before-replacement",
+  "version": 4,
+  "recorded_at": "2026-12-22T15:24:34+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Pages and receipts now use the same ignored folder for each replacement, under .pdd/recovery-generated.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "c2914fb613d3fe4026ed796029958ab9c1ca52c935de74a30b7fc9fc76d1296d"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "c8fd62c22c4da3d94a8514094c3ec9a2c09fc41f9a29175fd1f62b13fbd9068e"
+      },
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "3ff76aac64341b6f5233a4ca6c5400e2f1e2004e541046444d1d458268c3654d"
+      },
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "c809f60ad218f3cd68bad62fcba2b0ee2d033bea1596b95695ec8eefd28c7420"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py tests/test_instructions.py tests/test_generated_recovery.py",
+        "result": "passed",
+        "summary": "182 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "cc2665b1e6c6248aa2508df830b595c2a7235b6a10844f1a3d4f71c1f9692e9e"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "cc2665b1e6c6248aa2508df830b595c2a7235b6a10844f1a3d4f71c1f9692e9e"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/11"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Create an ignored folder for each replacement before changing any instruction",
+    "problem": "A project with its own ignore file in the recovery folder, or with a file named .pdd, could stage former private instructions with git add -A.",
+    "options": [
+      {
+        "title": "New folder with its own .gitignore, where the new text is prepared and the former file arrives by the exchange",
+        "chosen": true,
+        "reason": "The deepest ignore file has priority, no file of the project is changed, and the former file is never outside this folder."
+      },
+      {
+        "title": "Complete the ignore file of the project",
+        "chosen": false,
+        "reason": "It edits a file that belongs to someone else."
+      },
+      {
+        "title": "Ask Git whether the file is ignored after the move",
+        "chosen": false,
+        "reason": "The former file is already exposed at that time, and Git may be absent."
+      },
+      {
+        "title": "Keep the former file outside the project",
+        "chosen": false,
+        "reason": "The author would not find it, and it could be on another disk where an exchange is impossible."
+      },
+      {
+        "title": "Another folder when .pdd is a file",
+        "chosen": false,
+        "reason": "init and map already need .pdd as a folder. A second place would have to be checked by every command."
+      }
+    ],
+    "before": "git add -A staged two former files in three cases of four.",
+    "after_expected": "Former instructions are never staged by git add -A, and nothing is replaced when they cannot be kept.",
+    "after_observed": "No former file was staged in the same four cases. With a file named .pdd, the command refused and changed nothing. No ignore file of the project changed.",
+    "consequences": "rule --install, init, map, generate, convert and update refuse a project where .pdd or the recovery folder is a file, or is on another disk. Each replacement adds one folder. git add --force and other version control systems can still include the files. The kept name ends with .former so that no tool reads it as active instructions or pages."
+  }
+}

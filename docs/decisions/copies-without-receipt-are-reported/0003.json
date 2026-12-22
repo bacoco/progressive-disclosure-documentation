@@ -1,0 +1,85 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "copies-without-receipt-are-reported",
+  "version": 3,
+  "recorded_at": "2026-12-22T15:24:11+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Trace the review and the change.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "c2914fb613d3fe4026ed796029958ab9c1ca52c935de74a30b7fc9fc76d1296d"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "c8fd62c22c4da3d94a8514094c3ec9a2c09fc41f9a29175fd1f62b13fbd9068e"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py",
+        "result": "passed",
+        "summary": "51 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "15e2b0e6fed80cb4655c11a04e1f6cff2094c6432571a6e6cf2e94d15c4d3e26"
+      },
+      {
+        "command": "sh essais.sh with the 0.3.1 wheel of LaFamille-Skills #3 e1bea831 (SHA-256 39977fe5...) and the 0.3.3 candidate wheel, outside the repository",
+        "result": "passed",
+        "summary": "Date-only edit of INDEX.md from 0.3.1: exit 2, page unchanged. Unedited 0.3.1 pages: updated with 0. Late append to docs/pdd/INDEX.md across map: text found in .pdd/recovery-generated, next map 3, rule --repo lists it, 0 after moving it, one folder after three clean runs, nothing staged by git add -A. map refusal: 0.3.1 exit 1 with a trace, 0.3.3 exit 2 with one line. 0.3.1 flat copy written late: 0.3.3 install 3, rule --repo 0, both list it. Receipt replaced by {}: 3. The launcher of #3 with the 0.3.3 wheel returned 2 and 3 unchanged. macOS only.",
+        "premises_sha256": "15e2b0e6fed80cb4655c11a04e1f6cff2094c6432571a6e6cf2e94d15c4d3e26"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/11"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Report kept copies that no reliable receipt proves",
+    "problem": "Review B of 68f7042 installed the rule with the 0.3.1 wheel, wrote late to the former CLAUDE.md, and found the flat copy .pdd/recovery/CLAUDE.md.<id> on disk while the next run returned 0 and an empty to_recover. A receipt replaced by {} hid a late write in the same way.",
+    "options": [
+      {
+        "title": "Report copies named like those of 0.2.4 and 0.3.1, and .former files that a valid receipt does not prove",
+        "chosen": true,
+        "reason": "Without a digest nothing proves that the copy holds no late text, and other files that a person puts there stay out of the report."
+      },
+      {
+        "title": "Report every file in the recovery folders",
+        "chosen": false,
+        "reason": "A note left there by a person would produce exit code 3 at every run."
+      },
+      {
+        "title": "Keep ignoring copies without a digest",
+        "chosen": false,
+        "reason": "The late text stays hidden behind exit code 0, as review B showed."
+      },
+      {
+        "title": "Write a receipt for the old copies now",
+        "chosen": false,
+        "reason": "The digest would include a late write already present and hide it for good."
+      }
+    ],
+    "before": "Copies kept by 0.2.4 and 0.3.1 and .former files under an empty, damaged or missing receipt were never reported.",
+    "after_expected": "They are listed in to_recover, init, rule --install, map, generate, convert and update exit with 3, and the warning ends when a person moves them.",
+    "after_observed": "With the 0.3.1 wheel and a late write, 0.3.3 rule --install returned 3 and rule --repo returned 0, both listing .pdd/recovery/CLAUDE.md.<id>. A receipt replaced by {} returned 3 with the .former file.",
+    "consequences": "Every project where 0.2.4 or 0.3.1 replaced an instruction file gets exit code 3 until a person compares and moves the copy, even when nothing was written to it. A name must end with 32 hexadecimal digits to count as such a copy."
+  }
+}

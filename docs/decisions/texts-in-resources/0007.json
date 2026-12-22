@@ -1,0 +1,73 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "texts-in-resources",
+  "version": 7,
+  "recorded_at": "2026-12-22T15:27:29+00:00",
+  "base_commit": "29ee6c1a1678564dade38cddad755e2bc6a4f621",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "The previous version ran tests/test_rule_contract.py against installed metadata still at 0.3.2, so the version check failed. The package was installed again at 0.3.3 and the same tests were run again.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/navigation.md",
+        "sha256": "2d9a65f1c61a7cf1437371bf7610994352f3f02c04a20f4a6e7be765f83f7321"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      },
+      {
+        "path": "src/pdd/resources/__init__.py",
+        "sha256": "2e32b6bbc6aacd9226514bc320d418bee40dca84d8fcc94f4f183558b40b5dc7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "18 passed on macOS with Python 3.11 at the code of 29ee6c1.",
+        "premises_sha256": "b360611b81d561a10ab5e8d82540671a252ce33ca04907a115e6763b9b474e74"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep installed texts and messages in resource files",
+    "problem": "The navigation section and new messages would otherwise be literals in the code.",
+    "options": [
+      {
+        "title": "Resource files read by their consumer",
+        "chosen": true,
+        "reason": "Text can change without editing code, and the bytes can be compared."
+      },
+      {
+        "title": "Literals in Python",
+        "chosen": false,
+        "reason": "The published rule forbids external text in code."
+      }
+    ],
+    "before": "The navigation section was a Python literal.",
+    "after_expected": "The installed text is unchanged.",
+    "after_observed": "The navigation section has the same bytes as before.",
+    "consequences": "Texts of older commands stay in the code until a separate migration."
+  }
+}
