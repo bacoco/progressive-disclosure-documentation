@@ -8,12 +8,12 @@ from pdd.generation.renderer import generate_docs
 from pdd.generation.navigation import tree_pages, verify_owned_pages
 from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
+from pdd.recovery import RECOVERY, completed
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    RECOVERY, appended, check_rule, has_conflict, has_navigation, kept_names, project_status, rule_state,
-    with_import, with_rule,
+    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, with_import, with_rule,
 )
-from pdd.safe_write import read, replace_files, require_unwritten
+from pdd.safe_write import read, replace_files
 
 
 def _project_root(repo: str | Path, required: tuple[str, ...]) -> Path:
@@ -53,13 +53,17 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     out = root / "docs/pdd"
     navigation, _ = tree_pages(scan_repo(root), out, None)
     verify_owned_pages(out, root / ".pdd/manifest.json",
-                       ["INDEX.md", "sources.md", "architecture.md", *navigation],
-                       hash_key="generated_sha256", portable=True)
+                       ["INDEX.md", "sources.md", "architecture.md", *navigation], portable=True)
     changed = {path: content for path, content in after.items() if content != before[path]}
     former = replace_files(found, changed, recovery=root / RECOVERY)
-    result = {**map_project(root), "rule": check_rule(root)["status"], "recovery": kept_names(root, former)}
-    require_unwritten(found, former)
-    return result
+    result = {"changed": [path.name for path in changed],
+              "recovery": [path.relative_to(root).as_posix() for path in former.values()]}
+    return completed(result, lambda: {**map_project(root), **_rule(root)})
+
+
+def _rule(root: Path) -> dict[str, object]:
+    checked = check_rule(root)
+    return {"rule": checked["status"], "to_recover": checked["to_recover"]}
 
 
 def check_project(repo: str | Path, *, inventory: Inventory | None = None) -> dict[str, object]:

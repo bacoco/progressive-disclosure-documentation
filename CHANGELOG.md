@@ -18,10 +18,16 @@
   unclosed block.
 - PDD replaces files without destroying an edit made meanwhile, and no longer writes
   through hard or symbolic links. This covers instructions, maps, receipts and the index.
-  The former version of a replaced instruction file is kept in `.pdd/recovery/`.
+  The former version of a replaced instruction file is kept in `.pdd/recovery/`, in a
+  folder that Git ignores whatever the project ignores.
+- `pdd init` and `pdd rule --install` exit with 3 when the instructions are in place but
+  something needs attention, and list in `to_recover` the kept files that another
+  program wrote to. Exit code 2 now means that the instructions were not changed.
+- `pdd generate`, `convert` and `update` no longer replace pages written or edited by a
+  person. They write nothing, name the page and exit with 2.
 - An altered copy of the rule is found by its text, and a carriage return ends a line.
 - `pdd init` prints one line and exits with 2 when it refuses, instead of a Python trace.
-- The package version is 0.3.1, and the wheel no longer embeds the repository README.
+- The package version is 0.3.2, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new

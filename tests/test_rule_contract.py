@@ -67,7 +67,7 @@ def test_new_project_receives_the_rule_and_repeated_runs_change_nothing(tmp_path
     code, result = verify(tmp_path, capsys)
     assert code == 0
     assert result == {"schema": "pdd.rule-check.v1", "status": "regle_a_jour",
-                      "version": "1.0.0", "sha256": DIGEST}
+                      "version": "1.0.0", "sha256": DIGEST, "to_recover": []}
 
 
 @pytest.mark.parametrize("title", ["## Socle PDD", "## Progressive disclosure (PDD)", TITLE])

@@ -208,26 +208,41 @@ Two guarantees apply, because the files do not have the same author.
 
 `safe_write.py` applies them to every file that PDD replaces or removes:
 
-1. The complete new text is written to a temporary file beside the target. Its name
-   is random and an existing file is never reused or removed.
+1. The complete new text is written to a temporary file. For instructions, it is in a
+   new folder under `.pdd/recovery/`. For other files, it is beside the target. The
+   name is random and an existing file is never reused or removed.
 2. The target is compared with the content that was read.
 3. The two names are exchanged in one system call. The former file, whatever it
    holds at that instant, is now under the temporary name.
 4. The former file is compared again. If any file of the group differs, every
    exchange is undone and the command reports the name.
-5. A former instruction file moves to `.pdd/recovery/` without being copied. A
-   program that still has it open writes into that same file. The folder has its own
-   `.gitignore`, and the map does not scan it.
-6. Before it ends, the command compares the kept files once more. If one was written
-   to in the meantime, it names it and exits with 2. A later write is not announced,
-   but its text is in the kept file.
+5. A former instruction file is therefore already in the recovery folder, without
+   having been copied. A program that still has it open writes into that same file.
+   The map does not scan this folder.
+6. The folder also holds the digests of the former and new text. `init`,
+   `rule --install` and `rule --repo` compare the kept files with them and list those
+   that were written to, during this command or since.
 
 The result lists the kept files in `recovery`. There is one for each replaced
 instruction file, so a repeated command adds none, and creating a file adds none.
 When a write is undone, the new text that was briefly visible is kept too, because a
-program may have opened it. PDD never empties this folder. If the folder cannot be
-used, the former file stays beside the new one as a hidden `.tmp` file. A symbolic
-link in place of the folder is refused.
+program may have opened it. PDD never empties this folder. A symbolic link in place
+of the folder is refused.
+
+Exit code 2 now means that PDD did not change the instructions. Up to `3234689`, a late
+write or a failed map also returned 2 after the replacement, without a result. The
+next run returned 0 and an empty `recovery`, so the warning disappeared. The command
+now returns the complete result and 3, and repeats the warning until a person moves
+or removes the kept file. Undoing the replacement was rejected: a program can write
+after the command has ended, so a lasting warning is needed in any case.
+
+The folder is created with its own `.gitignore` before anything is replaced. `3234689`
+used one shared `.pdd/recovery/.gitignore`. When the project already had one that did
+not cover everything, or when `.pdd` was a file and the former version stayed beside
+the new one, `git add -A` staged private instructions. A deeper ignore file has
+priority over those of the project, so PDD has no need to edit them. If the folder
+cannot be created, nothing is replaced. The kept name ends with `.former`, so that no
+tool takes it for an active `AGENTS.md` or `CLAUDE.md`.
 
 `e3c4050` waited 20 ms and then removed the former file. A program that wrote later
 into a file it had opened earlier lost its text while the command reported success.
@@ -272,7 +287,7 @@ the package is published on an index, prepare that page as a separate publicatio
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
 one was 0.2.4, because 0.2.0 to 0.2.3 name earlier candidates. The decision journal,
-which is built on it, uses 0.3.1. The package version and the rule version are independent: the rule
+which is built on it, uses 0.3.1, and the corrections after it use 0.3.2. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source
@@ -315,8 +330,10 @@ here:
   run completes the work and leaves those files.
 - A program that opened a generated map or receipt before the exchange and writes to it
   afterwards writes to a removed file. Instructions do not have this limit.
-- A write to a former instruction file after the end of the command is kept in
-  `.pdd/recovery/` but not announced.
+- A write to a former instruction file after the end of the command is announced by the
+  next command, not at once. Files kept by 0.2.4 and 0.3.1 have no digest, so later
+  writes to them are not announced, and their former ignore file is not changed.
+- `git add --force` and other version control systems can still include kept files.
 - The digest has not been verified on a second host by this work. GitHub Actions
   was disabled on this repository on 2026-12-22.
 

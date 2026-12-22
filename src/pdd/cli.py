@@ -41,6 +41,24 @@ def cmd_init(args: argparse.Namespace) -> int:
         print(f"pdd init: {error}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2))
+    return _unfinished(result) or 0
+
+
+def _unfinished(result: dict[str, object]) -> int:
+    if pending := result.get("to_recover"):
+        print(message("error.recovery.pending", names=", ".join(pending)), file=sys.stderr)
+    if "error" in result:
+        print(message("error.recovery.incomplete", reason=result["error"]), file=sys.stderr)
+    return 3 if pending or "error" in result else 0
+
+
+def _written(command: str, inventory: Inventory, out: str, **shown: object) -> int:
+    try:
+        stats = generate_docs(inventory, out)
+    except (OSError, ValueError) as error:
+        print(f"pdd {command}: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps({**shown, **stats}, indent=2))
     return 0
 
 
@@ -74,6 +92,8 @@ def cmd_rule(args: argparse.Namespace) -> int:
             print(f"pdd rule: {error}", file=sys.stderr)
             return 2
         print(json.dumps(result, indent=2))
+        if args.install and (code := _unfinished(result)):
+            return code
         return 0 if result["status"] == "regle_a_jour" else 1
     if args.sha256:
         print(rule_contract()["sha256"])
@@ -106,24 +126,15 @@ def cmd_map(args: argparse.Namespace) -> int:
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
-    stats = generate_docs(_read_inventory(args.inventory), args.out)
-    print(json.dumps(stats, indent=2))
-    return 0
+    return _written("generate", _read_inventory(args.inventory), args.out)
 
 
 def cmd_convert(args: argparse.Namespace) -> int:
-    inventory = scan_repo(args.repo)
-    _write_json(Path(args.out).parent / ".pdd" / "inventory.json", inventory.to_dict())
-    stats = generate_docs(inventory, args.out)
-    print(json.dumps({"converted_from": args.docs, **stats}, indent=2))
-    return 0
+    return _written("convert", scan_repo(args.repo), args.out, converted_from=args.docs)
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    inventory = scan_repo(args.repo)
-    stats = generate_docs(inventory, args.out)
-    print(json.dumps({"updated_from": args.docs, **stats}, indent=2))
-    return 0
+    return _written("update", scan_repo(args.repo), args.out, updated_from=args.docs)
 
 
 def cmd_review(args: argparse.Namespace) -> int:

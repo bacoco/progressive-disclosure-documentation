@@ -115,8 +115,8 @@ def test_an_edit_of_the_new_text_is_kept_when_the_write_is_undone(tmp_path, caps
 
     swaps.before.append(edit)
     assert main(["init", "--repo", str(tmp_path)]) == 2
-    kept, = tmp_path.glob(".pdd/recovery/AGENTS.md.*")
-    assert kept.read_text().endswith("Ajout\n") and kept.name in capsys.readouterr().err
+    kept, = tmp_path.glob(".pdd/recovery/*/AGENTS.md.former")
+    assert kept.read_text().endswith("Ajout\n") and str(kept) in capsys.readouterr().err
     assert instructions(tmp_path) == {"AGENTS.md": b"Moi\n", "CLAUDE.md": b"Local\nAjout\n"}
 
 
@@ -158,7 +158,6 @@ def test_a_file_already_linked_to_a_receipt_name_is_not_changed(tmp_path, capsys
 
 
 @pytest.mark.parametrize("arguments, name", [
-    (["convert", "--docs", "x", "--repo", "{0}", "--out", "{0}/docs/pdd"], "docs/.pdd/inventory.json"),
     (["inventory", "--repo", "{0}", "--out", "{0}/inventaire.json"], "inventaire.json"),
     (["index", "--docs", "{0}", "--out", "{0}/index.sqlite"], "index.sqlite"),
 ])
@@ -171,6 +170,16 @@ def test_a_command_does_not_write_through_a_symbolic_link(tmp_path, arguments, n
     with pytest.raises(ValueError, match="Linked generated path"):
         main([value.format(root) for value in arguments])
     assert other.read_bytes() == b""
+
+
+def test_a_conversion_does_not_write_through_a_symbolic_link(tmp_path, capsys):
+    root, other = tmp_path / "projet", tmp_path / "ailleurs"
+    (root / "docs/.pdd").mkdir(parents=True)
+    other.write_bytes(b"")
+    (root / "docs/.pdd/inventory.json").symlink_to(other)
+    assert main(["convert", "--docs", "x", "--repo", str(root), "--out", str(root / "docs/pdd")]) == 2
+    assert "Linked generated path" in capsys.readouterr().err
+    assert other.read_bytes() == b"" and not (root / "docs/pdd").exists()
 
 
 def test_an_inventory_can_still_be_written_to_a_device(tmp_path):

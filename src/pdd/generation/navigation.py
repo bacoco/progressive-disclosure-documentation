@@ -4,11 +4,13 @@ import hashlib
 import json
 import os
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 from pdd.generation.templates import _today, okf_frontmatter
 from pdd.inventory.models import Inventory, SourceFile
+from pdd.resources import message
 
 
 ENTRYPOINTS = ("README.md", "SKILL.md", "AGENTS.md", "INDEX.md")
@@ -108,13 +110,15 @@ def page_hashes(pages: dict[str, str]) -> dict[str, str]:
 
 
 def verify_owned_pages(
-    out: Path, manifest: Path, pages, *, hash_key: str, portable: bool = False,
+    out: Path, manifest: Path, pages, *, portable: bool = False, recognised: Mapping[str, str] | None = None,
 ) -> dict[Path, bytes]:
     if manifest.is_symlink():
         raise ValueError(f"Linked generated path: {manifest}")
     previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
     same_output = Path(previous.get("docs_root", "")).resolve() == out.resolve()
-    hashes = previous.get(hash_key, {}) if same_output or portable else {}
+    hashes = dict(recognised or {})
+    if same_output or portable:
+        hashes |= {**previous.get("tree_sha256", {}), **previous.get("generated_sha256", {})}
     stale = {}
     for name in sorted(set(pages) | hashes.keys()):
         relative = Path(name)
@@ -130,7 +134,7 @@ def verify_owned_pages(
             continue
         content = target.read_bytes() if target.is_file() else None
         if content is None or hashlib.sha256(content).hexdigest() != hashes.get(name):
-            raise ValueError(f"Navigation page is not an unchanged generated file: {name}")
+            raise ValueError(message("error.page.unproven", name=target))
         if obsolete:
             stale[target] = content
     return stale

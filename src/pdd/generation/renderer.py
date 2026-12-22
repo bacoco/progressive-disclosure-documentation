@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from pathlib import Path
 
 from pdd.artifacts.disclosure import build_disclosure_contract
@@ -10,6 +12,29 @@ from pdd.generation.planner import selected_sources
 from pdd.generation.templates import architecture_page, index_page, sources_page
 from pdd.inventory.models import Inventory
 from pdd.safe_write import read, replace_files
+
+
+def _summary_pages(inventory: Inventory, generated_at: str | None) -> dict[str, str]:
+    sources = selected_sources(inventory)
+    return {
+        "INDEX.md": index_page(inventory, sources, generated_at),
+        "sources.md": sources_page(sources, generated_at),
+        "architecture.md": architecture_page(sources, generated_at),
+    }
+
+
+def _recognised(out: Path, inventory: Path) -> dict[str, str]:
+    try:
+        former = Inventory.from_dict(json.loads(inventory.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+    found = {}
+    for name in ("INDEX.md", "sources.md", "architecture.md"):
+        content = (out / name).read_bytes() if (out / name).is_file() else b""
+        dated = re.search(rb"^timestamp: (\S+)$", content, re.MULTILINE)
+        if dated and _summary_pages(former, dated[1].decode("utf-8", "replace"))[name].encode("utf-8") == content:
+            found[name] = hashlib.sha256(content).hexdigest()
+    return found
 
 
 def generate_docs(
@@ -23,25 +48,17 @@ def generate_docs(
                                                  "source-map.json", "overrides.jsonl", "stale-removals.jsonl"))):
         if target.is_symlink():
             raise ValueError(f"Linked generated path: {target}")
-    out.mkdir(parents=True, exist_ok=True)
-    pdd_dir.mkdir(parents=True, exist_ok=True)
 
     sources = selected_sources(inventory)
-    docs = {
-        "INDEX.md": index_page(inventory, sources, generated_at),
-        "sources.md": sources_page(sources, generated_at),
-        "architecture.md": architecture_page(sources, generated_at),
-    }
+    docs = _summary_pages(inventory, generated_at)
     navigation, evidence = tree_pages(inventory, out, generated_at)
     manifest_path = pdd_dir / "manifest.json"
     docs.update(navigation)
     paths = {name: out / name for name in docs}
     receipts = [pdd_dir / name for name in ("inventory.json", "source-map.json", "manifest.json", "disclosure.json")]
     before = {path: read(path) for path in (*paths.values(), *receipts)}
-    if artifact_dir is not None:
-        stale = verify_owned_pages(out, manifest_path, docs, hash_key="generated_sha256", portable=True)
-    else:
-        stale = verify_owned_pages(out, manifest_path, navigation, hash_key="tree_sha256")
+    stale = verify_owned_pages(out, manifest_path, docs, portable=artifact_dir is not None,
+                               recognised=_recognised(out, pdd_dir / "inventory.json"))
     source_paths = [source.path for source in sources]
     source_map = {
         "schema": "pdd.source_map.v1",
@@ -67,12 +84,11 @@ def generate_docs(
     }
     manifest = build_manifest(out, docs.keys())
     manifest["tree_sha256"] = page_hashes(navigation)
-    if artifact_dir is not None:
-        manifest["generated_sha256"] = page_hashes(docs)
+    manifest["generated_sha256"] = page_hashes(docs)
     payloads = (inventory.to_dict(), source_map, manifest, build_disclosure_contract())
     after = {paths[name]: content.encode("utf-8") for name, content in docs.items()}
     after.update((path, json.dumps(payload, indent=2).encode("utf-8")) for path, payload in zip(receipts, payloads))
-    for path in paths.values():
+    for path in (*paths.values(), *receipts):
         path.parent.mkdir(parents=True, exist_ok=True)
     replace_files({**before, **stale}, {**after, **dict.fromkeys(stale)})
     (pdd_dir / "overrides.jsonl").touch(exist_ok=True)

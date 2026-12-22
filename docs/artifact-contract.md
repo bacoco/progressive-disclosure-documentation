@@ -51,7 +51,9 @@ must verify against `inventory.json`, `source-map.json`,
 presenting generated documentation as evidence-backed.
 
 `recovery/` is not an artifact. It holds former versions of instruction files for
-their author, stays out of Git and must not be read or published by consumers.
+their author, stays out of Git and must not be read or published by consumers. Each
+replacement has its own folder with a `.gitignore`, the kept `*.former` files and
+`expected.json`, the SHA-256 of the former and new text of each file.
 
 ## Repository navigation
 
@@ -66,7 +68,11 @@ removes obsolete branch pages only when their bytes match the previous receipt.
 For project maps, matching page hashes also identify unchanged output after a
 checkout moves. `docs_root` records where the last generation ran.
 The existing `generate` workflow retains its configured output and adjacent
-artifact directory.
+artifact directory. Its manifest now includes `generated_sha256`, the hashes of all
+pages, as project maps already did. `generate`, `convert` and `update` refuse to
+replace any page that does not match, including `INDEX.md`, `sources.md` and
+`architecture.md`. For a manifest without these hashes, a page is recognised when
+the stored `inventory.json` produces exactly the same text.
 
 ## Decision records
 

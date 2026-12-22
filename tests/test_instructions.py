@@ -290,10 +290,11 @@ def test_a_rule_loaded_only_from_outside_the_project_is_not_proven(tmp_path, cap
 
 def test_an_existing_temporary_file_is_never_removed(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(safe_write.uuid, "uuid4", lambda: SimpleNamespace(hex="occupe"))
-    existing = tmp_path / ".AGENTS.md.occupe.tmp"
+    existing = tmp_path / ".pdd/recovery/occupe/AGENTS.md.former"
+    existing.parent.mkdir(parents=True)
     existing.write_text("Travail d'une autre personne.\n")
     assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
-    assert tree(tmp_path) == {existing.name: b"Travail d'une autre personne.\n"}
+    assert tree(tmp_path) == {str(existing.relative_to(tmp_path)): b"Travail d'une autre personne.\n"}
 
 
 def test_file_options_are_checked(tmp_path):

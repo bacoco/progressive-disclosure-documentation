@@ -8,8 +8,9 @@ from functools import cache
 from pathlib import Path
 
 from pdd.instructions import active_matches, active_text, headings, read_instructions, real
+from pdd.recovery import RECOVERY, completed, to_recover
 from pdd.resources import message, resource_bytes, resource_json
-from pdd.safe_write import read, replace_files, require_unwritten
+from pdd.safe_write import read, replace_files
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
@@ -20,7 +21,6 @@ _DECORATION = re.compile(r"<[^>]*>|\{[^{}]*\}")
 _WORD = re.compile(r"[^\W_]+")
 _SENTENCE = re.compile(r"(?<=\.)\s+")
 SENTENCE_WORDS = 6
-RECOVERY = Path(".pdd/recovery")
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -133,7 +133,8 @@ def project_status(root: Path, contents: Mapping[Path, bytes] | None = None) -> 
 
 
 def check_rule(repo: str | Path) -> dict[str, object]:
-    return {"schema": "pdd.rule-check.v1", "status": project_status(_project(repo)), **_identity()}
+    return {"schema": "pdd.rule-check.v1", "status": project_status(_project(repo)), **_identity(),
+            "to_recover": to_recover(_project(repo))}
 
 
 def check_instructions(file: str | Path, *, imports: bool) -> dict[str, object]:
@@ -182,10 +183,6 @@ def _current(content: bytes, name: str) -> bytes:
     return content
 
 
-def kept_names(root: Path, former: Mapping[Path, Path]) -> list[str]:
-    return [path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path) for path in former.values()]
-
-
 def install_rule(repo: str | Path) -> dict[str, object]:
     root = _project(repo)
     names = {}
@@ -206,6 +203,6 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     if status != "regle_a_jour":
         raise ValueError(message("error.rule.conflict", status=status))
     former = replace_files(found, {path: after[path] for path in changed}, recovery=root / RECOVERY)
-    result = {**check_rule(root), "changed": [names[path] for path in changed], "recovery": kept_names(root, former)}
-    require_unwritten(found, former)
-    return result
+    result = {"changed": [names[path] for path in changed],
+              "recovery": [path.relative_to(root).as_posix() for path in former.values()]}
+    return completed(result, lambda: check_rule(root))

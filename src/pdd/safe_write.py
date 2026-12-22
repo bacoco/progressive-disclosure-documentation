@@ -7,9 +7,9 @@ import shutil
 import sys
 import uuid
 from collections.abc import Mapping
-from contextlib import suppress
 from pathlib import Path
 
+from pdd.recovery import close_folder, former_name, open_folder
 from pdd.resources import message
 
 _UNSUPPORTED = {errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL, errno.ENOSYS}
@@ -50,7 +50,7 @@ def _swap(temporary: Path, path: Path) -> None:
     present = os.path.lexists(temporary), os.path.lexists(path)
     if present == (True, True):
         if not _native(temporary, path, exchange=True):
-            aside = _beside(path)
+            aside = temporary.with_name(_beside(path).name)
             _move(path, aside)
             try:
                 _move(temporary, path)
@@ -76,8 +76,7 @@ def read(path: Path) -> bytes | str | None:
     return path.read_bytes() if path.exists() else None
 
 
-def _stage(path: Path, content: bytes | None) -> Path:
-    temporary = _beside(path)
+def _stage(path: Path, content: bytes | None, temporary: Path) -> Path:
     if content is None:
         return temporary
     handle = temporary.open("xb")
@@ -120,18 +119,6 @@ def _exchange_all(before: Mapping[Path, bytes | None], staged: Mapping[Path, Pat
         raise
 
 
-def _keep(temporary: Path, folder: Path) -> Path:
-    target = folder / temporary.name[1:].removesuffix(".tmp")
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        with suppress(FileExistsError), (folder / ".gitignore").open("x", encoding="utf-8") as ignored:
-            ignored.write("*\n")
-        _move(temporary, target)
-    except OSError:
-        return temporary
-    return target
-
-
 def replace_files(
     before: Mapping[Path, bytes | None], after: Mapping[Path, bytes | None], *,
     rewrite: bool = False, recovery: Path | None = None,
@@ -140,15 +127,18 @@ def replace_files(
     staged: dict[Path, Path] = {}
     exposed: list[Path] = []
     former: dict[Path, Path] = {}
+    if not changed:
+        return former
     for folder in (recovery.parent, recovery) if recovery else ():
         refuse_link(folder)
     for path in changed:
         if path.exists() and not os.access(path, os.W_OK):
             raise PermissionError(errno.EACCES, message("error.write.read_only"), str(path))
+    made = open_folder(recovery, {former_name(path): [before[path], after[path]] for path in changed}) if recovery else []
     expected = after
     try:
         for path in changed:
-            staged[path] = _stage(path, after[path])
+            staged[path] = _stage(path, after[path], made[-1] / former_name(path) if recovery else _beside(path))
         _exchange_all(before, staged, exposed)
         expected = before
     finally:
@@ -157,21 +147,17 @@ def replace_files(
             if (found := read(temporary)) is None:
                 continue
             if recovery and path in exposed:
-                former[path] = temporary = _keep(temporary, recovery)
+                former[path] = temporary
             elif found == expected[path]:
                 temporary.unlink()
                 continue
             if found != expected[path]:
                 unknown.append(temporary)
-        if unknown:
+        if recovery:
+            close_folder(made)
+        if unknown and not (recovery and expected is before):
             raise _changed(changed, unknown)
     return former
-
-
-def require_unwritten(before: Mapping[Path, bytes | None], former: Mapping[Path, Path]) -> None:
-    if late := [path for path, kept in former.items() if read(kept) != before[path]]:
-        raise ValueError(message("error.write.late", names=", ".join(map(str, late)),
-                                 kept=", ".join(str(former[path]) for path in late)))
 
 
 def detach(path: Path) -> None:

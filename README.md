@@ -77,6 +77,9 @@ required filesystem layout, private Home Repo, chatbot or Graphify installation.
   YAML frontmatter + cross-links).
 - `convert`: convert existing docs into PDD-shaped documentation.
 - `update`: regenerate only the PDD surfaces from current evidence.
+
+  These three commands replace a page only if PDD can prove that it generated it and that
+  nobody edited it. Otherwise they write nothing, name the page and exit with 2.
 - `review`: produce coverage, grounding, and regression receipts.
 - `index`: build a local SQLite FTS index for consumers such as chat apps. It includes Markdown
   pages in subdirectories, identified by their path relative to `--docs`.
@@ -105,17 +108,28 @@ lowercase hexadecimal. `--repo` reports a status as JSON without writing:
 | `regle_absente` | `AGENTS.md` has no PDD section | 1 |
 | `regle_non_reliee` | The rule is present, but the project does not load it for Claude Code | 1 |
 
-Exit code 2 means the command could not run or refused to write. `--install` adds
+Exit code 2 means the command could not run or refused to write: PDD did not change
+the instructions. Exit code 3 is described below. `--install` adds
 the rule after existing instructions or replaces an unchanged earlier version. It
 writes only if the complete result would be `regle_a_jour`, and never overwrites a
 section edited by hand. `pdd init` leaves existing PDD sections alone and reports
 the status in its `rule` field. It writes no instruction when the result would
 conflict or when an unclosed code block or comment would hide the added text. A
 copy is recognised by its title or by its text. PDD keeps an edit made by another
-program while it writes, and then exits with 2 so that you can run it again. The
-former version of each replaced instruction file stays in `.pdd/recovery/`, which Git
-ignores, and `recovery` lists it in the result. A program that had the file open
-writes there. PDD never deletes these files. Remove them when you no longer need them.
+program while it writes, and then exits with 2 so that you can run it again.
+
+The former version of each replaced instruction file stays in its own folder under
+`.pdd/recovery/`, and `recovery` lists it in the result. Each folder has its own
+`.gitignore`, so `git add -A` skips it whatever the project ignores. If PDD cannot
+create this folder, it replaces nothing. A program that had the file open writes to
+the kept file. PDD never deletes these files. Remove them when you no longer need them.
+
+Exit code 3 from `init` or `rule --install` means that the instructions are in place
+and something still needs you. The JSON result is complete. `to_recover` lists kept
+files that hold text written after the replacement. Compare them with the current
+files, then move or remove them. Until then, each run reports them and exits with 3,
+and `pdd rule --repo` lists them. `error` says why the command could not finish after
+replacing the instructions.
 
 To check one instruction file, such as a user profile, run:
 
