@@ -10,12 +10,13 @@ from pdd.markdown_code import MarkdownReader
 
 MAX_HOPS = 4
 _MARK = b"\xef\xbb\xbf"
+_LONE_RETURN = re.compile(rb"\r(?!\n)")
 _IMPORT = re.compile(rb"(?:^|(?<=\s))@((?:\\ |[^\s\\\x00])+)")
 
 
 def _read(text: bytes) -> tuple[int, MarkdownReader]:
     skipped = len(_MARK) if text.startswith(_MARK) else 0
-    return skipped, MarkdownReader(text[skipped:]).read()
+    return skipped, MarkdownReader(_LONE_RETURN.sub(b"\n", text[skipped:])).read()
 
 
 def active_matches(pattern: re.Pattern[bytes], text: bytes) -> list[tuple[int, re.Match[bytes]]]:
@@ -27,6 +28,14 @@ def active_matches(pattern: re.Pattern[bytes], text: bytes) -> list[tuple[int, r
 def headings(text: bytes) -> list[tuple[int, bytes]]:
     skipped, reader = _read(text)
     return [(skipped + start, title) for start, title in reader.headings]
+
+
+def active_text(text: bytes) -> bytes:
+    skipped, reader = _read(text)
+    visible = bytearray(text)
+    for start, end in reader.spans:
+        visible[skipped + start:skipped + end] = b" " * (end - start)
+    return bytes(visible)
 
 
 def active_imports(text: bytes) -> list[str]:

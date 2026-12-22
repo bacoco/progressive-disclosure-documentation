@@ -109,13 +109,13 @@ def page_hashes(pages: dict[str, str]) -> dict[str, str]:
 
 def verify_owned_pages(
     out: Path, manifest: Path, pages, *, hash_key: str, portable: bool = False,
-) -> list[Path]:
+) -> dict[Path, bytes]:
     if manifest.is_symlink():
         raise ValueError(f"Linked generated path: {manifest}")
     previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
     same_output = Path(previous.get("docs_root", "")).resolve() == out.resolve()
     hashes = previous.get(hash_key, {}) if same_output or portable else {}
-    stale = []
+    stale = {}
     for name in sorted(set(pages) | hashes.keys()):
         relative = Path(name)
         if relative.anchor or ".." in relative.parts or relative == Path("."):
@@ -128,8 +128,9 @@ def verify_owned_pages(
             raise ValueError(f"Linked navigation path: {name}")
         if not target.exists():
             continue
-        if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != hashes.get(name):
+        content = target.read_bytes() if target.is_file() else None
+        if content is None or hashlib.sha256(content).hexdigest() != hashes.get(name):
             raise ValueError(f"Navigation page is not an unchanged generated file: {name}")
         if obsolete:
-            stale.append(target)
+            stale[target] = content
     return stale

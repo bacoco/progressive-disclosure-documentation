@@ -10,9 +10,9 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, stored, with_import, with_rule,
-    write_instructions,
+    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, with_import, with_rule,
 )
+from pdd.safe_write import read, replace_files
 
 
 def _project_root(repo: str | Path, required: tuple[str, ...]) -> Path:
@@ -33,7 +33,8 @@ def map_project(repo: str | Path) -> dict[str, object]:
 def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
     agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
-    before = {path: stored(path) for path in (agents, claude)}
+    found = {path: read(path) for path in (agents, claude)}
+    before = {path: content or b"" for path, content in found.items()}
     after = dict(before)
     if not has_navigation(before[agents]):
         after[agents] = appended(before[agents], resource_bytes("navigation.md"))
@@ -53,7 +54,7 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     verify_owned_pages(out, root / ".pdd/manifest.json",
                        ["INDEX.md", "sources.md", "architecture.md", *navigation],
                        hash_key="generated_sha256", portable=True)
-    write_instructions(before, after)
+    replace_files(found, {path: content for path, content in after.items() if content != before[path]})
     return {**map_project(root), "rule": check_rule(root)["status"]}
 
 

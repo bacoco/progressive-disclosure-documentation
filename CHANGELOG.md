@@ -8,9 +8,12 @@
 - `pdd init` adds this rule to projects without a PDD section and reports its status in
   a new `rule` field. Existing PDD sections are left unchanged, and no instruction is
   written when the complete result would not be current or would be hidden by an
-  unclosed block. Files that share content through a hard link keep it.
+  unclosed block.
+- PDD replaces files without destroying an edit made meanwhile, and no longer writes
+  through hard or symbolic links. This covers instructions, maps, receipts and the index.
+- An altered copy of the rule is found by its text, and a carriage return ends a line.
 - `pdd init` prints one line and exits with 2 when it refuses, instead of a Python trace.
-- The package version is 0.2.2, and the wheel no longer embeds the repository README.
+- The package version is 0.2.3, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new

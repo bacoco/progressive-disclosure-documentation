@@ -1,22 +1,25 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import re
-import shutil
-import uuid
+import unicodedata
 from collections.abc import Iterable, Mapping
+from functools import cache
 from pathlib import Path
 
-from pdd.instructions import active_matches, headings, read_instructions, real
+from pdd.instructions import active_matches, active_text, headings, read_instructions, real
 from pdd.resources import message, resource_bytes, resource_json
+from pdd.safe_write import read, replace_files
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
 _NAVIGATION = re.compile(rb"(?m)^(?:" + b"|".join(map(re.escape, NAVIGATION_TITLES)) + rb")[ \t\r]*$")
 _TITLE_LINE = re.compile(rb"(?mi)^(?:(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*(?P<html><h[1-6]\b[^\n]*</h[1-6]>)"
-                         rb"|[ \t>]*(?P<bold>(\*\*|__)[^\n]*\3(?:[ \t]*\{[^{}\n]*\})?))[ \t\r]*$")
-_DECORATION = re.compile(r"<[^>]*>|\{[^{}]*\}|[#*_]+")
+                         rb"|[ \t>]*(?P<bold>(\*\*|__)[^\n]*\3[^\n]*))$")
+_DECORATION = re.compile(r"<[^>]*>|\{[^{}]*\}")
+_WORD = re.compile(r"[^\W_]+")
+_SENTENCE = re.compile(r"(?<=\.)\s+")
+SENTENCE_WORDS = 6
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -52,20 +55,40 @@ def has_navigation(content: bytes) -> bool:
     return bool(active_matches(_NAVIGATION, content))
 
 
+def _words(text: str) -> str:
+    return f" {' '.join(_WORD.findall(unicodedata.normalize('NFKC', text).casefold()))} "
+
+
 def _name(title: bytes) -> str:
-    return " ".join(_DECORATION.sub(" ", title.decode("utf-8", "replace")).casefold().split())
+    return _words(_DECORATION.sub(" ", title.decode("utf-8", "replace")))
 
 
 def _rule_titles(content: bytes) -> list[int]:
     expected = _name(rule_bytes().split(b"\n", 1)[0])
     found = [*headings(content), *((start, line["html"] or line["bold"]) for start, line in active_matches(_TITLE_LINE, content))]
-    return sorted({start for start, title in found if _name(title) == expected})
+    return sorted({start for start, title in found if _name(title).startswith(expected)})
+
+
+@cache
+def _sentences() -> list[str]:
+    body = active_text(rule_bytes()).split(b"\n", 1)[1].decode("utf-8")
+    found = map(_words, _SENTENCE.split(body))
+    return [sentence for sentence in found if len(sentence.split()) >= SENTENCE_WORDS]
+
+
+def _has_body(content: bytes, exact: list[int]) -> bool:
+    visible = bytearray(active_text(content))
+    size = len(rule_bytes())
+    for offset in exact:
+        visible[offset:offset + size] = b" " * size
+    text = _words(visible.decode("utf-8", "replace"))
+    return 2 * sum(sentence in text for sentence in _sentences()) >= len(_sentences())
 
 
 def _copies(content: bytes) -> tuple[int, int]:
     offsets = _rule_titles(content)
-    exact = sum(content.startswith(rule_bytes(), offset) for offset in offsets)
-    return exact, len(offsets) - exact
+    exact = [offset for offset in offsets if content.startswith(rule_bytes(), offset)]
+    return len(exact), len(offsets) - len(exact) or int(_has_body(content, exact))
 
 
 def _exact(contents: Iterable[bytes]) -> int:
@@ -153,35 +176,9 @@ def _current(content: bytes, name: str) -> bytes:
                 break
         else:
             raise ValueError(message("error.rule.edited", name=name))
+    if _copies(content)[1]:
+        raise ValueError(message("error.rule.edited", name=name))
     return content
-
-
-def _replace(path: Path, content: bytes) -> None:
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    handle = temporary.open("xb")
-    try:
-        with handle:
-            handle.write(content)
-        if path.exists():
-            shutil.copymode(path, temporary)
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-def stored(path: Path) -> bytes:
-    return path.read_bytes() if path.exists() else b""
-
-
-def write_instructions(before: Mapping[Path, bytes], after: Mapping[Path, bytes]) -> None:
-    changed = [path for path in after if after[path] != before[path]]
-    for path in changed:
-        if stored(path) != before[path]:
-            raise ValueError(message("error.rule.changed", name=path.name))
-        if path.exists() and not os.access(path, os.W_OK):
-            raise PermissionError(message("error.rule.read_only", name=path.name))
-    for path in changed:
-        _replace(path, after[path])
 
 
 def install_rule(repo: str | Path) -> dict[str, object]:
@@ -189,7 +186,8 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     names = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         names.setdefault(real(root / name), name)
-    before = {path: stored(path) for path in names}
+    found = {path: read(path) for path in names}
+    before = {path: content or b"" for path, content in found.items()}
     after = {path: _current(before[path], name) for path, name in names.items()}
     agents = real(root / "AGENTS.md")
     after[agents] = with_rule(after[agents])
@@ -202,5 +200,5 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     status = project_status(root, after)
     if status != "regle_a_jour":
         raise ValueError(message("error.rule.conflict", status=status))
-    write_instructions(before, after)
+    replace_files(found, {path: after[path] for path in changed})
     return {**check_rule(root), "changed": [names[path] for path in changed]}

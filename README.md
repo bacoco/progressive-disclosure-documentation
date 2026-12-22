@@ -109,8 +109,9 @@ the rule after existing instructions or replaces an unchanged earlier version. I
 writes only if the complete result would be `regle_a_jour`, and never overwrites a
 section edited by hand. `pdd init` leaves existing PDD sections alone and reports
 the status in its `rule` field. It writes no instruction when the result would
-conflict or when an unclosed code block or comment would hide the added text. Both
-commands exit with 2 and keep the files if one is read-only or changes meanwhile.
+conflict or when an unclosed code block or comment would hide the added text. A
+copy is recognised by its title or by its text. PDD keeps an edit made by another
+program while it writes, and then exits with 2 so that you can run it again.
 
 To check one instruction file, such as a user profile, run:
 
