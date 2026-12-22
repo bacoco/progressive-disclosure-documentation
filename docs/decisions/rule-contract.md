@@ -195,23 +195,43 @@ where the author wanted it to end. The status describes the rule only, so it can
 
 ### Writing without destroying other work
 
-One invariant covers instructions, generated pages, receipts and the search index:
-PDD never destroys text that it has not read and accounted for. `safe_write.py`
-applies it to every file that PDD replaces or removes.
+Two guarantees apply, because the files do not have the same author.
+
+- **Instructions belong to people.** PDD never removes a file that held them. A
+  program can keep a former file open for any length of time, so the former file is
+  kept as long as the project owner wants.
+- **Maps, receipts and the index belong to PDD.** An edit made at any moment up to the
+  exchange is kept and the command stops. The former version holds only text that PDD
+  can generate again, so it is then removed.
+
+`safe_write.py` applies them to every file that PDD replaces or removes:
 
 1. The complete new text is written to a temporary file beside the target. Its name
    is random and an existing file is never reused or removed.
 2. The target is compared with the content that was read.
 3. The two names are exchanged in one system call. The former file, whatever it
    holds at that instant, is now under the temporary name.
-4. After 20 ms the former file is compared again. The delay lets a program that had
-   already opened it finish its write.
-5. If any file of the group differs, every exchange is undone and the command
-   reports the name. Otherwise the former files are removed.
+4. The former file is compared again. If any file of the group differs, every
+   exchange is undone and the command reports the name.
+5. A former instruction file moves to `.pdd/recovery/` without being copied. A
+   program that still has it open writes into that same file. The folder has its own
+   `.gitignore`, and the map does not scan it.
+6. Before it ends, the command compares the kept files once more. If one was written
+   to in the meantime, it names it and exits with 2. A later write is not announced,
+   but its text is in the kept file.
 
-A temporary file is removed only when its content is known. In the rare case where
-someone edits the new text during step 5, that edit stays in a `.tmp` file named in
-the message. The edited file keeps its author's text in all other cases.
+The result lists the kept files in `recovery`. There is one for each replaced
+instruction file, so a repeated command adds none, and creating a file adds none.
+When a write is undone, the new text that was briefly visible is kept too, because a
+program may have opened it. PDD never empties this folder. If the folder cannot be
+used, the former file stays beside the new one as a hidden `.tmp` file. A symbolic
+link in place of the folder is refused.
+
+`e3c4050` waited 20 ms and then removed the former file. A program that wrote later
+into a file it had opened earlier lost its text while the command reported success.
+A longer delay was rejected, because it only moves the limit. Keeping every former
+map was rejected too: the folder would grow at each run with text that PDD can
+generate again.
 
 `2ba3376` compared both instruction files first and replaced them afterwards. An
 edit of the second file between the two operations was lost and the command
@@ -249,7 +269,7 @@ the package is published on an index, prepare that page as a separate publicatio
 `pip` does not replace an installed package that has the same version. With 0.1.0,
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
-one is 0.2.3, because 0.2.0 to 0.2.2 name earlier candidates. A later lot must use
+one is 0.2.4, because 0.2.0 to 0.2.3 name earlier candidates. A later lot must use
 a higher number. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
@@ -291,8 +311,10 @@ here:
 - Each file is exchanged atomically, but not the group. If the process is killed, some
   files can be new and the former ones can remain in hidden `.tmp` files. A second
   run completes the work and leaves those files.
-- A program that opened a file before the exchange and writes more than 20 ms later
-  writes to the removed file.
+- A program that opened a generated map or receipt before the exchange and writes to it
+  afterwards writes to a removed file. Instructions do not have this limit.
+- A write to a former instruction file after the end of the command is kept in
+  `.pdd/recovery/` but not announced.
 - The digest has not been verified on a second host by this work. GitHub Actions
   was disabled on this repository on 2026-12-22.
 
@@ -304,5 +326,6 @@ text, imports, conflicts, refusals without writes and temporary files.
 `tests/test_init_integrity.py` covers repeated `init`, hidden navigation, shared
 files and chains that leave the project. `tests/test_rule_copies.py` covers
 separators and altered copies, and `tests/test_safe_write.py` covers edits at each
-step, with and without the system exchange. Results for
+step, with and without the system exchange. `tests/test_recovery.py` covers writes to files
+opened earlier. Results for
 the exact commit and for installed packages are in the pull request.

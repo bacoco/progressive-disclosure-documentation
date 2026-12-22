@@ -111,7 +111,10 @@ section edited by hand. `pdd init` leaves existing PDD sections alone and report
 the status in its `rule` field. It writes no instruction when the result would
 conflict or when an unclosed code block or comment would hide the added text. A
 copy is recognised by its title or by its text. PDD keeps an edit made by another
-program while it writes, and then exits with 2 so that you can run it again.
+program while it writes, and then exits with 2 so that you can run it again. The
+former version of each replaced instruction file stays in `.pdd/recovery/`, which Git
+ignores, and `recovery` lists it in the result. A program that had the file open
+writes there. PDD never deletes these files. Remove them when you no longer need them.
 
 To check one instruction file, such as a user profile, run:
 
@@ -133,6 +136,7 @@ PDD writes machine-readable artifacts under `.pdd/`:
 
 ```text
 .pdd/
+  recovery/
   inventory.json
   source-map.json
   manifest.json

@@ -9,6 +9,7 @@
   "error.rule.edited": "{name} contains a rule section that matches no published version, including its line endings and final line feed. Nothing was written. Move or remove that section, then run the command again.",
   "error.write.changed": "Changed by another program during the write: {names}. That edit was not replaced. Run the command again.",
   "error.write.kept": " Text to recover is in {names}.",
+  "error.write.late": "Another program wrote to the former version of {names} after it was replaced. That text is in {kept}. Compare it with the current file.",
   "error.write.read_only": "Read-only file, nothing was written",
   "error.write.linked": "Linked generated path: {name}",
   "help.rule.file": "report the rule status of one instruction file as JSON, without writes",

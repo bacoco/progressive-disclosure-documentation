@@ -10,9 +10,10 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, with_import, with_rule,
+    RECOVERY, appended, check_rule, has_conflict, has_navigation, kept_names, project_status, rule_state,
+    with_import, with_rule,
 )
-from pdd.safe_write import read, replace_files
+from pdd.safe_write import read, replace_files, require_unwritten
 
 
 def _project_root(repo: str | Path, required: tuple[str, ...]) -> Path:
@@ -54,8 +55,11 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     verify_owned_pages(out, root / ".pdd/manifest.json",
                        ["INDEX.md", "sources.md", "architecture.md", *navigation],
                        hash_key="generated_sha256", portable=True)
-    replace_files(found, {path: content for path, content in after.items() if content != before[path]})
-    return {**map_project(root), "rule": check_rule(root)["status"]}
+    changed = {path: content for path, content in after.items() if content != before[path]}
+    former = replace_files(found, changed, recovery=root / RECOVERY)
+    result = {**map_project(root), "rule": check_rule(root)["status"], "recovery": kept_names(root, former)}
+    require_unwritten(found, former)
+    return result
 
 
 def check_project(repo: str | Path, *, inventory: Inventory | None = None) -> dict[str, object]:
