@@ -46,12 +46,27 @@ line feed. HTML markers around the section were rejected: they can stay in place
 while the content drifts. A version number in the text was rejected for the same
 reason.
 
-A copy is found by its heading, however Markdown writes it: indentation, another
-level, closing `#` marks, an underlined heading, or a list or quotation around it.
-The second candidate, `60c9827`, looked only for the title at the start of a line
-and accepted an older text under `  ## title` or `## title ##`. Such a copy is
-never exact, so it is reported as obsolete. A sentence or list entry that only
-mentions the title is not a copy.
+A copy is found by its heading. The Markdown reader supplies the headings, so
+indentation, level, closing `#` marks, underlining, lists and quotations do not
+matter. Emphasis and letter case are ignored. A whole line in bold and a one-line
+HTML heading are also accepted, because the supplied text had a bold title. Such a
+copy is never exact, so it is reported as obsolete. A sentence or list entry that
+only mentions the title is not a copy, even above a `---` line.
+
+This took three attempts. `60c9827` looked for the title at the start of a line
+and accepted an older text under `  ## title`. `8643cab` used a wider expression
+that missed bold titles and took a list entry followed by `---` for a heading.
+Another expression was rejected: only a block reader knows which `---` underlines
+a heading.
+
+### Byte order mark and encoding
+
+A UTF-8 byte order mark at the start of a file is skipped before titles, blocks and
+imports are read. `8643cab` missed the rule after such a mark, and installation
+added a second copy. The mark is never removed, and the bytes of the rule are still
+compared exactly. PDD adds nothing to a file that is not UTF-8, because the result
+would mix two encodings. Converting the file was rejected, since it belongs to its
+author.
 
 ### Active text (revised)
 
@@ -138,10 +153,14 @@ navigation section exists, `init` leaves that file unchanged and reports
 from `init` was rejected because existing scripts call it on projects whose
 instructions belong to someone else.
 
-The first candidate added the navigation section to a file containing an edited
-rule. `init` now writes no instruction when a copy is edited or duplicated. It
-still creates the map and reports the status. It also adds nothing that an unclosed
-block would hide.
+`init` applies the same test as the installation. It computes both files and writes
+only if the complete result is `regle_a_jour`. The one exception is a project with
+an older PDD section, where it may add the missing link in `CLAUDE.md`, as before.
+Otherwise it writes no instruction, still creates the map and reports the current
+status. `8643cab` checked conflicts before its additions, not after them. It could
+create a duplicate when `CLAUDE.md` already had its own copy, or add a section that
+an unclosed block hid. Writing only the valid half was rejected because the project
+would then look adopted to one reader and not to the other.
 
 ### Temporary files (revised)
 
@@ -160,8 +179,12 @@ the package is published on an index, prepare that page as a separate publicatio
 
 ### Package version (revised)
 
-The version is now 0.2.0. With 0.1.0, installing the new wheel over the old one
-changed nothing, so `pdd rule` stayed absent. This is not a release.
+`pip` does not replace an installed package that has the same version. With 0.1.0,
+installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
+candidate whose code differs from one already shared now has its own version. This
+one is 0.2.1, because 0.2.0 names an earlier candidate. A later lot must use a
+higher number. The package version and the rule version are independent: the rule
+stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source
 
@@ -178,7 +201,8 @@ compliant.
 ## Limits
 
 - The check does not detect a sentence that contradicts the rule, even in the same
-  file. It does not prove that a session loaded the rule.
+  file, nor an older copy whose title was reworded or removed. It does not prove
+  that a session loaded the rule.
 - `CLAUDE.md` files above the project, user settings that exclude files, and
   `.claude/rules` are not read.
 - Comments in untouched source files remain. This repository is not declared

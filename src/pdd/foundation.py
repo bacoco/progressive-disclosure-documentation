@@ -10,7 +10,7 @@ from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
 from pdd.resources import resource_bytes
 from pdd.rule_contract import (
-    NAVIGATION_TITLES, appended, check_rule, has_conflict, rule_state, with_import, with_rule,
+    appended, check_rule, has_conflict, has_navigation, project_status, rule_state, with_import, with_rule,
 )
 
 
@@ -31,21 +31,20 @@ def map_project(repo: str | Path) -> dict[str, object]:
 
 def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
-    pending = []
     agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
-    if not has_conflict(root):
-        existing = agents.read_bytes() if agents.exists() else b""
-        content = existing
-        if not set(NAVIGATION_TITLES).intersection(existing.splitlines()):
-            content = appended(content, resource_bytes("navigation.md"))
-        if rule_state([existing]) == "regle_absente":
-            content = with_rule(content)
-        if content != existing:
-            pending.append((agents, content[len(existing):]))
-        linked = with_import(root, {agents: content})
-        if linked is not None:
-            existing = claude.read_bytes() if claude.exists() else b""
-            pending.append((claude, linked[len(existing):]))
+    before = {path: path.read_bytes() if path.exists() else b"" for path in (agents, claude)}
+    after = dict(before)
+    if not has_navigation(before[agents]):
+        after[agents] = appended(before[agents], resource_bytes("navigation.md"))
+    if rule_state([before[agents]]) == "regle_absente":
+        after[agents] = with_rule(after[agents])
+    if (linked := with_import(root, after)) is not None:
+        after[claude] = linked
+    older_section = (has_navigation(before[agents]) and after[agents] == before[agents]
+                     and not has_conflict(root, after))
+    pending = []
+    if older_section or project_status(root, after) == "regle_a_jour":
+        pending = [(path, after[path][len(before[path]):]) for path in after if after[path] != before[path]]
     if plan:
         return {"append": [path.name for path, _ in pending], "output": "docs/pdd", "writes": False,
                 "rule": check_rule(root)["status"]}

@@ -6,16 +6,31 @@ from collections import deque
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from pdd.markdown_code import inactive_spans, is_active
+from pdd.markdown_code import MarkdownReader
 
 MAX_HOPS = 4
+_MARK = b"\xef\xbb\xbf"
 _IMPORT = re.compile(rb"(?:^|(?<=\s))@((?:\\ |[^\s\\\x00])+)")
 
 
+def _read(text: bytes) -> tuple[int, MarkdownReader]:
+    skipped = len(_MARK) if text.startswith(_MARK) else 0
+    return skipped, MarkdownReader(text[skipped:]).read()
+
+
+def active_matches(pattern: re.Pattern[bytes], text: bytes) -> list[tuple[int, re.Match[bytes]]]:
+    skipped, reader = _read(text)
+    return [(skipped + found.start(), found) for found in pattern.finditer(reader.text)
+            if reader.is_active(found.start())]
+
+
+def headings(text: bytes) -> list[tuple[int, bytes]]:
+    skipped, reader = _read(text)
+    return [(skipped + start, title) for start, title in reader.headings]
+
+
 def active_imports(text: bytes) -> list[str]:
-    spans = inactive_spans(text)
-    return [os.fsdecode(found[1].replace(b"\\ ", b" ")) for found in _IMPORT.finditer(text)
-            if is_active(spans, found.start())]
+    return [os.fsdecode(found[1].replace(b"\\ ", b" ")) for _, found in active_matches(_IMPORT, text)]
 
 
 def real(path: str | Path) -> Path:

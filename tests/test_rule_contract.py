@@ -7,6 +7,7 @@ from importlib.metadata import metadata
 
 import pytest
 
+import pdd
 from pdd import rule_contract
 from pdd.cli import main
 
@@ -34,6 +35,7 @@ def tree(root):
 
 def test_the_package_does_not_embed_the_repository_documentation():
     described = metadata("pdd")
+    assert described["Version"] == pdd.__version__
     assert "Description" not in described and not (described.get_payload() or "").strip()
 
 
