@@ -204,9 +204,10 @@ Two guarantees apply, because the files do not have the same author.
   kept as long as the project owner wants.
 - **Maps and receipts belong to PDD, but people can still write to them.** An edit made
   at any moment up to the exchange is kept and the command stops. Since 0.3.3 the former
-  version is kept under `.pdd/recovery-generated/` like an instruction file, and the
-  next run that writes pages removes it only if nothing was written to it. Files
-  written by `inventory`, `review` and `index` are not kept.
+  version is kept under `.pdd/recovery-generated/` like an instruction file. Since 0.3.4
+  PDD never removes it, and a run that would change nothing but the date of the
+  manifest writes nothing. Files written by `inventory`, `review` and `index` are not
+  kept.
 
 `safe_write.py` applies them to every file that PDD replaces or removes:
 
@@ -263,6 +264,24 @@ a page open across two runs and writes after the second one still loses its text
 Writing pages in place was rejected for the reason given above. Keeping them forever
 was rejected because the folder would grow at each run.
 
+Review B of `a287b79c` showed that this removal still lost text. A program held
+`docs/pdd/INDEX.md` open across a `map` that changed it and two more runs without a
+change. Each of these runs wrote a new `generated_at`, so it replaced the manifest
+and removed the folder of the page held open. The late note was lost and the
+commands returned 0. The same review dated every page 2 January with a manifest
+written at 00:00:20 that day, and set `INDEX.md` alone to 1 January. Both dates were
+accepted for each page separately, so the page was replaced with 0.
+0.3.4 never removes former pages. It keeps the former `generated_at` when nothing
+else in the manifest changes, so a run without a change writes nothing and the
+folder does not grow. Only the date of `generated_at` is accepted. Removing a folder
+after a delay was rejected, because a program can hold a file for any length of
+time. Keeping the removal with the stable manifest was rejected, because a run with
+a real change still removed the folder of a page held open. Choosing one date for
+the whole batch was rejected, because the pages of one run share the date of their
+manifest and a second date has no evidence. A page without a recorded hash written
+just before midnight, whose manifest was written after midnight, is refused with 2
+and must be moved once.
+
 `2ba3376` compared both instruction files first and replaced them afterwards. An
 edit of the second file between the two operations was lost and the command
 reported success. It also protected instructions only: a file that shared content
@@ -301,7 +320,7 @@ installing the first candidate changed nothing, so `pdd rule` stayed absent. Eve
 candidate whose code differs from one already shared now has its own version. This
 one was 0.2.4, because 0.2.0 to 0.2.3 name earlier candidates. The decision journal,
 which is built on it, uses 0.3.1, and the corrections after it use 0.3.2, then 0.3.3
-after review B of `68f7042`. The package version and the rule version are independent: the rule
+after review B of `68f7042` and 0.3.4 after review B of `a287b79c`. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source
@@ -342,9 +361,16 @@ here:
 - Each file is exchanged atomically, but not the group. If the process is killed, some
   files can be new and the former ones can remain in hidden `.tmp` files. A second
   run completes the work and leaves those files.
-- A program that keeps a generated page or receipt open across two runs that write
-  pages, and writes after the second one, writes to a removed file. Files written by
-  `inventory`, `review` and `index` have this limit after one run. Instructions do not.
+- `.pdd/recovery-generated/` grows with each run that changes a page or receipt, and
+  PDD never empties it. A person removes the folders that `to_recover` does not list.
+  Files written by `inventory`, `review` and `index` are not kept, so a program that
+  holds one open across a run writes to a removed file.
+- `update` and `convert` with `--docs` and `--out` on the same folder of the
+  repository read their own pages as sources. Each run then adds tree pages and
+  writes, so it keeps a new folder. This was observed with 0.3.1, 0.3.3 and `main` at
+  `4f3af2a8`. It is not corrected here.
+- A page without a recorded hash written just before midnight, whose manifest was
+  written after midnight, is refused with 2 and must be moved once.
 - A write to a former file after the end of the command is announced by the next
   command, not at once. Files kept by 0.2.4 and 0.3.1 have no digest. Since 0.3.3 they
   are announced until a person moves them, whether or not anything was written to them,

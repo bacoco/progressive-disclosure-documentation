@@ -96,21 +96,6 @@ def to_recover(root: Path, artifacts: Path | None = None) -> list[str]:
     return [Path(os.path.relpath(path, root)).as_posix() for path in found]
 
 
-def prune(recovery: Path, keep: Path) -> None:
-    for folder in sorted(recovery.iterdir()) if _folder(recovery) else ():
-        if folder == keep or not _folder(folder):
-            continue
-        expected = _receipt(folder)
-        files = [path for path in _kept(folder) if not _folder(path)]
-        names = [path.relative_to(folder).as_posix() for path in files]
-        if all(not path.is_symlink() and name in expected and not _differs(path, expected[name])
-               for path, name in zip(files, names)):
-            with suppress(OSError):
-                for path in files:
-                    path.unlink()
-                close_folder([folder])
-
-
 def completed(result: dict[str, object], finish: Callable[[], dict[str, object]]) -> dict[str, object]:
     try:
         return {**finish(), **result}

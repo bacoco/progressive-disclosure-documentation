@@ -26,16 +26,18 @@
 - `pdd generate`, `convert` and `update` no longer replace pages written or edited by a
   person. They write nothing, name the page and exit with 2. A page without a recorded
   hash must match the former inventory and the date of the former manifest, so a page
-  whose only change is its `timestamp` line is no longer replaced.
-- Replaced pages and receipts are kept in `.pdd/recovery-generated/` until a later run
-  finds them unchanged. A late write to them is listed in `to_recover`, and `map`,
-  `generate`, `convert` and `update` then exit with 3.
+  whose only change is its `timestamp` line is no longer replaced. Only the date of
+  `generated_at` is accepted.
+- Replaced pages and receipts are kept in `.pdd/recovery-generated/` until a person
+  moves them. A late write to them is listed in `to_recover`, and `map`, `generate`,
+  `convert` and `update` then exit with 3. A run that would change only `generated_at`
+  writes nothing.
 - `to_recover` also lists copies left by 0.2.4 and 0.3.1 in `.pdd/recovery/`, and `.former`
   files that `expected.json` does not list or cannot prove.
 - `pdd map` prints one line and exits with 2 when it refuses, instead of a Python trace.
 - An altered copy of the rule is found by its text, and a carriage return ends a line.
 - `pdd init` prints one line and exits with 2 when it refuses, instead of a Python trace.
-- The package version is 0.3.3, and the wheel no longer embeds the repository README.
+- The package version is 0.3.4, and the wheel no longer embeds the repository README.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new

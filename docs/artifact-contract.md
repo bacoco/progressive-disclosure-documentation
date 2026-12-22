@@ -57,8 +57,11 @@ replacement has its own folder with a `.gitignore`, the kept `*.former` files an
 
 `recovery-generated/` is not an artifact either. Added in 0.3.3, it has the same
 layout for pages and receipts, and keeps each page at its path below the output
-folder, such as `tree/src/INDEX.md.former`. A later run removes folders whose files
-all match `expected.json`. Consumers that copy `.pdd/` must leave both folders out.
+folder, such as `tree/src/INDEX.md.former`. Since 0.3.4 PDD never removes these
+folders. Consumers that copy `.pdd/` must leave both folders out.
+
+Since 0.3.4 `generated_at` in `manifest.json` keeps its former value when nothing else
+in the manifest changes, so a run without a change writes no file.
 
 ## Repository navigation
 

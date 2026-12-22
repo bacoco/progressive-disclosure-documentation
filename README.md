@@ -128,8 +128,9 @@ the kept file. PDD never deletes these files. Remove them when you no longer nee
 
 Pages and receipts replaced by `init`, `map`, `generate`, `convert` and `update` are
 kept the same way under `.pdd/recovery-generated/`, with their path below the output
-folder. The next run that writes pages removes the folders of earlier runs whose files
-all still have the recorded content. A folder with any other file stays.
+folder. PDD never removes these folders either. A run whose pages and receipts would
+differ only by the date of the manifest writes nothing, so running again without a
+change adds no folder.
 
 Exit code 3 from `init`, `rule --install`, `map`, `generate`, `convert` or `update`
 means that the files are in place and something still needs you. `to_recover` lists
