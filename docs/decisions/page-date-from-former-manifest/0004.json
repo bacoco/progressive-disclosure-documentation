@@ -1,0 +1,90 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "page-date-from-former-manifest",
+  "version": 4,
+  "recorded_at": "2026-12-22T15:49:37+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Review B of a287b79c dated every page 2 January with a manifest written at 00:00:20 that day and set INDEX.md alone to 1 January. Both dates were accepted for each page separately and the page was replaced with 0.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "fb7aaab8cd56bceef279135e72860d1afaae02ef29ecd5870d7da88e1bafba50"
+      },
+      {
+        "path": "src/pdd/artifacts/manifest.py",
+        "sha256": "a7fcb463e9aaef8ec8965b6b6de8de582492f3022165600d72ef9b2dd627eba7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_page_ownership.py",
+        "sha256": "98be41d786ca3caae4bbeef6d5fa489a5c9f0414aab8fd2dc4950302b6572a3f"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_page_ownership.py",
+        "result": "passed",
+        "summary": "51 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "1a6a45b2e4dccdf682bf907e31e6538fa548bebbe916cc7028f19336c3bd81a2"
+      },
+      {
+        "command": "sh essais-034.sh with the 0.3.3 wheel built from a287b79c, the 0.3.4 wheel built from ef94c1b41b59c3a59ee7f50e0c763c8a95036cda and the 0.3.1 wheel of LaFamille-Skills #3 e1bea831, outside the repository",
+        "result": "passed",
+        "summary": "macOS, Python 3.14, wheels run from their files. Review B's held page: map with a change then two runs without a change, then a note written through the held descriptor. 0.3.3 returned 0 three times, the note was nowhere and the next map returned 0 with an empty to_recover. 0.3.4 kept it in .pdd/recovery-generated/<id>/INDEX.md.former and the next map returned 3 listing it. A map run without a change replaced files with 0.3.3 and left every file identical with 0.3.4. Pages of the 0.3.1 wheel, manifest set to 2025-01-02 00:00:20, pages dated 2025-01-02 and INDEX.md alone set to 2025-01-01: 0.3.3 returned 0 and replaced it, 0.3.4 returned 2 and kept it. Every page dated like the manifest: both returned 0 and updated. 0.3.4 on output of 0.3.3 without a change: 0 and no file changed. The launcher of LaFamille-Skills #3 e1bea831 with the 0.3.4 wheel in a copy: refusal 2, late write 3, rerun 3.",
+        "premises_sha256": "1a6a45b2e4dccdf682bf907e31e6538fa548bebbe916cc7028f19336c3bd81a2"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/12"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Take the date of a page without a recorded hash from the former manifest",
+    "problem": "A page made by a version that recorded no page hashes was rebuilt with the timestamp read on the page itself. Review B of 68f7042 replaced only that line with timestamp: VALIDATION-HUMAINE in a page made by 0.3.1. update returned 0 and wrote timestamp: 2026-12-22 over it.",
+    "options": [
+      {
+        "title": "Use only the date of generated_at in the former manifest",
+        "chosen": true,
+        "reason": "Every version writes generated_at in the same run as the pages, and a single date leaves no choice to each page."
+      },
+      {
+        "title": "Also accept the date one minute before generated_at",
+        "chosen": false,
+        "reason": "Chosen in 0.3.3 for a run across midnight. Review B of a287b79c showed that it accepted a page set to the day before."
+      },
+      {
+        "title": "Choose one date for the whole batch",
+        "chosen": false,
+        "reason": "The pages of one run share the date of their manifest, so a second date has no evidence."
+      },
+      {
+        "title": "Use the date written on the page",
+        "chosen": false,
+        "reason": "It accepts a value that the generator did not produce."
+      },
+      {
+        "title": "Refuse every page without a recorded hash",
+        "chosen": false,
+        "reason": "Every project generated before page hashes would have to move its pages once."
+      }
+    ],
+    "before": "With a manifest written at 00:00:20, a page set to the day before was replaced with exit code 0.",
+    "after_expected": "That page is refused with exit code 2 and stays unchanged, and pages dated like their manifest are still updated.",
+    "after_observed": "With 0.3.4 review B's case returned 2 and kept INDEX.md, and unedited pages dated like the manifest were updated with 0. 0.3.3 returned 0 and replaced INDEX.md.",
+    "consequences": "A page without a recorded hash written just before midnight, whose manifest was written after midnight, is refused with 2 and must be moved once. So is a page generated in another time zone than the update."
+  }
+}

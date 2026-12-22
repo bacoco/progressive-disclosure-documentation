@@ -1,0 +1,107 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "former-pages-are-kept",
+  "version": 3,
+  "recorded_at": "2026-12-22T15:49:30+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Review B of a287b79c lost a late note after two runs without a change, because each run replaced the manifest and removed the folder of the page held open.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "e421eb59238044d7a8e18f4db36463c8e084b3113c1a9e98c41d80c19f52f7a2"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "fb7aaab8cd56bceef279135e72860d1afaae02ef29ecd5870d7da88e1bafba50"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "ac814a483fc489402693fd03636ed27c4166fb888e35241a94f9aca328d9517a"
+      },
+      {
+        "path": "tests/test_safe_write.py",
+        "sha256": "e1be4ffc50d9098f2d0d2cba2fc4ed4dc782a9c3ada4bd94654bfff09ad8e182"
+      },
+      {
+        "path": "tests/test_init.py",
+        "sha256": "922857325cb0474d1a8758b877a5aff790ec1410598bd92b644b264e1d963485"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_generated_recovery.py tests/test_safe_write.py tests/test_init.py",
+        "result": "passed",
+        "summary": "101 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "35dec259fe012f02bca7cc26dd60dc4163965d45a95c33b1e80151f581dade0d"
+      },
+      {
+        "command": "sh essais-034.sh with the 0.3.3 wheel built from a287b79c, the 0.3.4 wheel built from ef94c1b41b59c3a59ee7f50e0c763c8a95036cda and the 0.3.1 wheel of LaFamille-Skills #3 e1bea831, outside the repository",
+        "result": "passed",
+        "summary": "macOS, Python 3.14, wheels run from their files. Review B's held page: map with a change then two runs without a change, then a note written through the held descriptor. 0.3.3 returned 0 three times, the note was nowhere and the next map returned 0 with an empty to_recover. 0.3.4 kept it in .pdd/recovery-generated/<id>/INDEX.md.former and the next map returned 3 listing it. A map run without a change replaced files with 0.3.3 and left every file identical with 0.3.4. Pages of the 0.3.1 wheel, manifest set to 2025-01-02 00:00:20, pages dated 2025-01-02 and INDEX.md alone set to 2025-01-01: 0.3.3 returned 0 and replaced it, 0.3.4 returned 2 and kept it. Every page dated like the manifest: both returned 0 and updated. 0.3.4 on output of 0.3.3 without a change: 0 and no file changed. The launcher of LaFamille-Skills #3 e1bea831 with the 0.3.4 wheel in a copy: refusal 2, late write 3, rerun 3.",
+        "premises_sha256": "35dec259fe012f02bca7cc26dd60dc4163965d45a95c33b1e80151f581dade0d"
+      }
+    ],
+    "links": [
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep former pages and receipts until a person moves them",
+    "problem": "Review B of 68f7042 opened docs/pdd/INDEX.md to append, changed the map with a README, ran map and wrote through the held descriptor. map returned 0, the former file had no name, and the text was lost once it was closed.",
+    "options": [
+      {
+        "title": "Keep them under .pdd/recovery-generated until a person moves them",
+        "chosen": true,
+        "reason": "No run of PDD can know that a program has stopped writing to a page, so only a person can decide that a kept page is no longer needed."
+      },
+      {
+        "title": "Keep them under .pdd/recovery-generated and remove unchanged folders at the next run that writes pages",
+        "chosen": false,
+        "reason": "Chosen in 0.3.3. Review B of a287b79c held a page open across a change and two runs without a change, and the note written afterwards was lost with exit code 0."
+      },
+      {
+        "title": "Remove unchanged folders only after a delay",
+        "chosen": false,
+        "reason": "A program can hold a file open for any length of time, so a delay only moves the limit."
+      },
+      {
+        "title": "Write pages in place",
+        "chosen": false,
+        "reason": "A stopped command could leave half a page, and an edit made during the write could not be detected."
+      },
+      {
+        "title": "Keep them in .pdd/recovery with the instructions",
+        "chosen": false,
+        "reason": "Several branches have a page named INDEX.md, and pages would be mixed with the instructions of people."
+      },
+      {
+        "title": "Keep the limit and document it",
+        "chosen": false,
+        "reason": "The text is lost while the command reports success."
+      }
+    ],
+    "before": "0.3.3 removed the folder of a page held open at the next run that wrote anything, including a run that changed only generated_at, and the late note was lost with exit code 0.",
+    "after_expected": "A late note is kept and reported with exit code 3 whatever the number of runs before it is written, and a run without a change adds no folder.",
+    "after_observed": "With 0.3.4 the note of review B's case was found in .pdd/recovery-generated after a change and two runs without a change, and the next map returned 3 with it. A run without a change left every file identical.",
+    "consequences": "The folder grows with each run that changes a page or receipt and PDD never empties it. A person removes the folders that to_recover does not list. A run that would change only generated_at writes nothing, see unchanged-run-writes-nothing. Files written by inventory, review and index are not kept."
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "pages-replaced-only-when-proven",
+  "version": 5,
+  "recorded_at": "2026-12-22T15:50:19+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Files it cites changed for review B of a287b79c without changing this decision. Its tests were run again on the new code.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "fb7aaab8cd56bceef279135e72860d1afaae02ef29ecd5870d7da88e1bafba50"
+      },
+      {
+        "path": "src/pdd/generation/navigation.py",
+        "sha256": "6351c935314e893eb57cba1caac31bef8d7ef54a882f40f8f79b8e337fc72308"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_page_ownership.py",
+        "sha256": "98be41d786ca3caae4bbeef6d5fa489a5c9f0414aab8fd2dc4950302b6572a3f"
+      },
+      {
+        "path": "tests/test_navigation.py",
+        "sha256": "e467dd1d42b93d30baaeb5946fd0a0aa1038c41dae8d135117066fe85c7bc389"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_page_ownership.py tests/test_navigation.py",
+        "result": "passed",
+        "summary": "53 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "824dd6a2d87e2122906922064b8c64d49322049fea0a09d3bd58a8dd727053a6"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/12"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Replace a generated page only when its origin is proven",
+    "problem": "generate, update and convert replaced INDEX.md, sources.md and architecture.md without checking who wrote them. With docs as output, human pages were lost.",
+    "options": [
+      {
+        "title": "Compare every page with the recorded hash, and refuse everything otherwise",
+        "chosen": true,
+        "reason": "It is the rule already used by init and map, and a refusal loses nothing."
+      },
+      {
+        "title": "Move the human page aside and write the new one",
+        "chosen": false,
+        "reason": "The page of a person would disappear from its address without a request."
+      },
+      {
+        "title": "Recognise generated pages by their title or front matter",
+        "chosen": false,
+        "reason": "A person can edit a generated page and keep both."
+      },
+      {
+        "title": "Refuse every page made by a version without hashes",
+        "chosen": false,
+        "reason": "Every existing project would have to move its pages once."
+      }
+    ],
+    "before": "The three commands replaced a human architecture.md and exited with 0.",
+    "after_expected": "A page written or edited by a person is never replaced, and pages of earlier versions can still be updated.",
+    "after_observed": "The three commands refused with exit code 2 and wrote nothing. Unedited pages made by eight earlier versions were updated and edited ones were refused, 96 cases of 96.",
+    "consequences": "For a manifest without page hashes, the stored inventory and the date of the stored manifest must produce the same text. If either was replaced first, the page must be moved once. The commands, map included, print one line and exit with 2 instead of a Python trace."
+  }
+}

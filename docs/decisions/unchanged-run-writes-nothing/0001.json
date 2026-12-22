@@ -1,0 +1,76 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "unchanged-run-writes-nothing",
+  "version": 1,
+  "recorded_at": "2026-12-22T15:49:32+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/renderer.py",
+        "sha256": "fb7aaab8cd56bceef279135e72860d1afaae02ef29ecd5870d7da88e1bafba50"
+      },
+      {
+        "path": "src/pdd/artifacts/manifest.py",
+        "sha256": "a7fcb463e9aaef8ec8965b6b6de8de582492f3022165600d72ef9b2dd627eba7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "ac814a483fc489402693fd03636ed27c4166fb888e35241a94f9aca328d9517a"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_generated_recovery.py",
+        "result": "passed",
+        "summary": "17 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "a2b8c239511dfff6c4d0f43db10ba00aed437ba3fde857ecdb0d64986c991f39"
+      },
+      {
+        "command": "sh essais-034.sh with the 0.3.3 wheel built from a287b79c, the 0.3.4 wheel built from ef94c1b41b59c3a59ee7f50e0c763c8a95036cda and the 0.3.1 wheel of LaFamille-Skills #3 e1bea831, outside the repository",
+        "result": "passed",
+        "summary": "macOS, Python 3.14, wheels run from their files. Review B's held page: map with a change then two runs without a change, then a note written through the held descriptor. 0.3.3 returned 0 three times, the note was nowhere and the next map returned 0 with an empty to_recover. 0.3.4 kept it in .pdd/recovery-generated/<id>/INDEX.md.former and the next map returned 3 listing it. A map run without a change replaced files with 0.3.3 and left every file identical with 0.3.4. Pages of the 0.3.1 wheel, manifest set to 2025-01-02 00:00:20, pages dated 2025-01-02 and INDEX.md alone set to 2025-01-01: 0.3.3 returned 0 and replaced it, 0.3.4 returned 2 and kept it. Every page dated like the manifest: both returned 0 and updated. 0.3.4 on output of 0.3.3 without a change: 0 and no file changed. The launcher of LaFamille-Skills #3 e1bea831 with the 0.3.4 wheel in a copy: refusal 2, late write 3, rerun 3.",
+        "premises_sha256": "a2b8c239511dfff6c4d0f43db10ba00aed437ba3fde857ecdb0d64986c991f39"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Keep the former generated_at when nothing else in the manifest changes",
+    "problem": "Every run of map, generate, convert and update wrote a new generated_at, so the manifest differed at each run and a run without a change replaced it. With former pages kept until a person moves them, each such run would add a folder.",
+    "options": [
+      {
+        "title": "Keep the former generated_at when the new manifest is otherwise equal to the former one",
+        "chosen": true,
+        "reason": "Pages, receipts and manifest are then byte for byte identical, so the exchange writes nothing and keeps nothing, and generated_at still dates the pages it describes."
+      },
+      {
+        "title": "Write a new generated_at at each run",
+        "chosen": false,
+        "reason": "Each run without a change would replace the manifest and keep its former copy."
+      },
+      {
+        "title": "Skip the whole run when the pages are unchanged",
+        "chosen": false,
+        "reason": "The inventory, source map and contract receipts can change without the pages and must still be written."
+      },
+      {
+        "title": "Remove generated_at from the manifest",
+        "chosen": false,
+        "reason": "It is part of the artifact contract, and pages of versions without hashes are recognised by its date."
+      }
+    ],
+    "before": "A run without a change replaced manifest.json with a new generated_at.",
+    "after_expected": "A run without a change writes no file, and a run with a change writes a new generated_at.",
+    "after_observed": "With 0.3.4 a map run without a change left every file of .pdd and docs identical. With 0.3.3 the same run replaced the manifest.",
+    "consequences": "generated_at is the time of the last run that changed the manifest content, not of the last run. update and convert with --docs and --out on the same folder of the repository read their own pages and change at each run, so they still write and keep a folder each time."
+  }
+}

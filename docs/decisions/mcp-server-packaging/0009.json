@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "mcp-server-packaging",
+  "version": 9,
+  "recorded_at": "2026-12-22T15:50:17+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Files it cites changed for review B of a287b79c without changing this decision. Its tests were run again on the new code.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "0d2c69394f6302b0f86b95befa87a32bd3521b2d143b4fe7e7c2058483ca69fe"
+      },
+      {
+        "path": "src/pdd_mcp/server.py",
+        "sha256": "55ee8855b42dd829b185d2f8c1cc5f42af3f1954f9fa18b33a112ce88f0630d4"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_mcp_cli.py",
+        "sha256": "3b61a224a6b5357b69be65d7aa42aac0bd28d863dc88b294aaa650b3d5a2fda8"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_mcp_cli.py",
+        "result": "passed",
+        "summary": "14 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "5526785b682670c99040916b6f5ff129ca1b2f74b33ccb9454062fb1a02ecab7"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Ship the MCP server as a separate package in the same distribution",
+    "problem": "The server must stay separate from the engine and always match its contract.",
+    "options": [
+      {
+        "title": "Second import package and command in the same distribution",
+        "chosen": true,
+        "reason": "The engine never imports it, it runs as its own process, and both sides always have the same version."
+      },
+      {
+        "title": "Second distribution that depends on pdd",
+        "chosen": false,
+        "reason": "On 2026-12-22 the name pdd on PyPI belonged to an unrelated project, so an installer could fetch the wrong dependency."
+      },
+      {
+        "title": "Official MCP SDK",
+        "chosen": false,
+        "reason": "It would add the first runtime dependency for three methods. The official clients are used for interoperability checks instead."
+      }
+    ],
+    "before": "No server existed.",
+    "after_expected": "The engine works when the server is absent or stopped.",
+    "after_observed": "Importing the command loads no server module. After the server was killed, the command read the record it had written.",
+    "consequences": "Installing pdd also installs the pdd-mcp command. The protocol code is maintained here."
+  }
+}

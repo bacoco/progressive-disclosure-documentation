@@ -1,0 +1,65 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "wheel-without-readme",
+  "version": 7,
+  "recorded_at": "2026-12-22T15:50:27+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Files it cites changed for review B of a287b79c without changing this decision. Its tests were run again on the new code.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "0d2c69394f6302b0f86b95befa87a32bd3521b2d143b4fe7e7c2058483ca69fe"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "29cf63d825e6687e2ecdcf26b279f8e6ea39b58cba1a722a9150a82d2c3eae78"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "18 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "104df57b77e22091d8b9d798f687710b1dd191eaf272451a4c9b78f7c7bd51ae"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Leave the repository README out of the package metadata",
+    "problem": "The wheel contained the whole README although no code reads it.",
+    "options": [
+      {
+        "title": "Keep a one-line summary",
+        "chosen": true,
+        "reason": "The package has no explanatory text and its use does not change."
+      },
+      {
+        "title": "Keep the README in the metadata",
+        "chosen": false,
+        "reason": "It delivers developer documentation with the product."
+      }
+    ],
+    "before": "The metadata contained the README.",
+    "after_expected": "Commands work without documentation files.",
+    "after_observed": "The installed package has no long description and its tests pass.",
+    "consequences": "A page for a package index must be prepared separately."
+  }
+}

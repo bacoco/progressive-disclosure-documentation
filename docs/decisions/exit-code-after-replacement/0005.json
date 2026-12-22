@@ -1,0 +1,99 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "exit-code-after-replacement",
+  "version": 5,
+  "recorded_at": "2026-12-22T15:50:12+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Files it cites changed for review B of a287b79c without changing this decision. Its tests were run again on the new code.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "e421eb59238044d7a8e18f4db36463c8e084b3113c1a9e98c41d80c19f52f7a2"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "06175672db727a1bb00e2776589de85cee0d4b7b23538e5a7dceeb74f469883c"
+      },
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "688a338462b18b675f7a2360733da4112216561b08cbb64608b6f720bee4a2c5"
+      },
+      {
+        "path": "src/pdd/cli.py",
+        "sha256": "5e51caf4e6e8118fe12b61da1c256fed32dfc423c65bf46f732bd4b148864996"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "c8fd62c22c4da3d94a8514094c3ec9a2c09fc41f9a29175fd1f62b13fbd9068e"
+      },
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "ac814a483fc489402693fd03636ed27c4166fb888e35241a94f9aca328d9517a"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py tests/test_generated_recovery.py",
+        "result": "passed",
+        "summary": "68 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "b1df66248ebc5fd9f59d7f49c56fffaf34b16350984de14d65b4e6bd8069edd2"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/11"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Return a complete result and exit code 3 when a finished replacement needs attention",
+    "problem": "A write to a former instruction file, or a map that could not be written, returned exit code 2 without a result although the instructions were already replaced. The next run returned 0 and the warning disappeared.",
+    "options": [
+      {
+        "title": "Exit code 3 with the complete result, and repeat the warning until the kept file is handled",
+        "chosen": true,
+        "reason": "Exit code 2 always means that the instructions were not changed by PDD. A retry cannot hide the warning, and a write after the end of the command is also found."
+      },
+      {
+        "title": "Undo the replacement when a late write is seen",
+        "chosen": false,
+        "reason": "A program can write after the command has ended, so a lasting warning is needed in any case."
+      },
+      {
+        "title": "Keep exit code 2 and explain it in the documentation",
+        "chosen": false,
+        "reason": "A caller cannot tell a refusal from a finished replacement."
+      },
+      {
+        "title": "Store the warning in a separate state file",
+        "chosen": false,
+        "reason": "The digests beside the kept file are enough, and nothing has to be kept in step."
+      }
+    ],
+    "before": "In 28 trials of 48, exit code 2 followed a finished replacement. In 42 of 48, the next run did not mention the late text.",
+    "after_expected": "Exit code 2 means unchanged instructions, and late text is listed by every run until a person handles it.",
+    "after_observed": "In 48 trials, exit code 2 was returned only when the instructions were not replaced. The next run reported the late text in all 42 trials that had it. With 0.3.3, map, generate, update and convert also return 3 for a late write to a kept page, and map returns 2 when it refuses.",
+    "consequences": "Callers must accept exit code 3 from init, rule --install, map, generate, convert and update. A person must move or remove the kept file to end the warning. Copies kept by 0.2.4 and 0.3.1 are now reported, see copies-without-receipt-are-reported. The read-only check lists the files but keeps its exit codes. When error is present, rule and to_recover are missing and the next run reports them."
+  }
+}

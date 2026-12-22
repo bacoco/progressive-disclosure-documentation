@@ -1,0 +1,96 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "recovery-ignored-before-replacement",
+  "version": 5,
+  "recorded_at": "2026-12-22T15:50:26+00:00",
+  "base_commit": "ef94c1b41b59c3a59ee7f50e0c763c8a95036cda",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "Files it cites changed for review B of a287b79c without changing this decision. Its tests were run again on the new code.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/recovery.py",
+        "sha256": "e421eb59238044d7a8e18f4db36463c8e084b3113c1a9e98c41d80c19f52f7a2"
+      },
+      {
+        "path": "src/pdd/safe_write.py",
+        "sha256": "451a432cac42228847ba5a8f8da8f929624b227cb3dfc6397da73a7e747ee8f1"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "994a948b5fcbdabf1045cc36310e012d8f8ec4950b62470e1fbce9b137e4c44d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_recovery.py",
+        "sha256": "c8fd62c22c4da3d94a8514094c3ec9a2c09fc41f9a29175fd1f62b13fbd9068e"
+      },
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "3ff76aac64341b6f5233a4ca6c5400e2f1e2004e541046444d1d458268c3654d"
+      },
+      {
+        "path": "tests/test_generated_recovery.py",
+        "sha256": "ac814a483fc489402693fd03636ed27c4166fb888e35241a94f9aca328d9517a"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_recovery.py tests/test_instructions.py tests/test_generated_recovery.py",
+        "result": "passed",
+        "summary": "188 passed on macOS with Python 3.11 at the code of ef94c1b41b59c3a59ee7f50e0c763c8a95036cda.",
+        "premises_sha256": "4a690bd3538da0c6e2a5699c7e3b7af077d99a9dfb0168fac7d090d8c59ca30b"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/11"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/13"
+      }
+    ],
+    "state": "accepted",
+    "title": "Create an ignored folder for each replacement before changing any instruction",
+    "problem": "A project with its own ignore file in the recovery folder, or with a file named .pdd, could stage former private instructions with git add -A.",
+    "options": [
+      {
+        "title": "New folder with its own .gitignore, where the new text is prepared and the former file arrives by the exchange",
+        "chosen": true,
+        "reason": "The deepest ignore file has priority, no file of the project is changed, and the former file is never outside this folder."
+      },
+      {
+        "title": "Complete the ignore file of the project",
+        "chosen": false,
+        "reason": "It edits a file that belongs to someone else."
+      },
+      {
+        "title": "Ask Git whether the file is ignored after the move",
+        "chosen": false,
+        "reason": "The former file is already exposed at that time, and Git may be absent."
+      },
+      {
+        "title": "Keep the former file outside the project",
+        "chosen": false,
+        "reason": "The author would not find it, and it could be on another disk where an exchange is impossible."
+      },
+      {
+        "title": "Another folder when .pdd is a file",
+        "chosen": false,
+        "reason": "init and map already need .pdd as a folder. A second place would have to be checked by every command."
+      }
+    ],
+    "before": "git add -A staged two former files in three cases of four.",
+    "after_expected": "Former instructions are never staged by git add -A, and nothing is replaced when they cannot be kept.",
+    "after_observed": "No former file was staged in the same four cases. With a file named .pdd, the command refused and changed nothing. No ignore file of the project changed.",
+    "consequences": "rule --install, init, map, generate, convert and update refuse a project where .pdd or the recovery folder is a file, or is on another disk. Each replacement adds one folder. git add --force and other version control systems can still include the files. The kept name ends with .former so that no tool reads it as active instructions or pages."
+  }
+}
