@@ -39,6 +39,7 @@ def real(path: str | Path) -> Path:
 
 def read_instructions(
     entries: Iterable[Path], *, imports: bool, contents: Mapping[Path, bytes] | None = None,
+    within: Path | None = None,
 ) -> dict[Path, bytes]:
     contents = contents or {}
     found: dict[Path, bytes] = {}
@@ -46,7 +47,8 @@ def read_instructions(
     while pending:
         path, hops = pending.popleft()
         key = real(path)
-        if key in found or not (key in contents or os.path.isfile(key)):
+        if (key in found or within and not key.is_relative_to(within)
+                or not (key in contents or os.path.isfile(key))):
             continue
         text = found[key] = contents[key] if key in contents else key.read_bytes()
         if imports and hops < MAX_HOPS:

@@ -57,13 +57,17 @@ def test_map_refuses_a_link_to_a_human_file(tmp_path):
 
 
 @pytest.mark.parametrize("command", ["init", "map"])
-def test_project_commands_leave_an_existing_human_index_untouched(tmp_path, command):
+def test_project_commands_leave_an_existing_human_index_untouched(tmp_path, capsys, command):
     out = tmp_path / "docs/pdd"
     out.mkdir(parents=True)
     index = out / "INDEX.md"
     index.write_text("# Maintained by the project owner.\n")
-    with pytest.raises(ValueError, match="INDEX.md"):
-        main([command, "--repo", str(tmp_path)])
+    if command == "init":
+        assert main(["init", "--repo", str(tmp_path)]) == 2
+        assert "INDEX.md" in capsys.readouterr().err
+    else:
+        with pytest.raises(ValueError, match="INDEX.md"):
+            main([command, "--repo", str(tmp_path)])
     assert index.read_text() == "# Maintained by the project owner.\n"
     assert not (tmp_path / "AGENTS.md").exists()
 

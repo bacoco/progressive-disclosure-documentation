@@ -49,15 +49,19 @@ reason.
 A copy is found by its heading. The Markdown reader supplies the headings, so
 indentation, level, closing `#` marks, underlining, lists and quotations do not
 matter. Emphasis and letter case are ignored. A whole line in bold and a one-line
-HTML heading are also accepted, because the supplied text had a bold title. Such a
-copy is never exact, so it is reported as obsolete. A sentence or list entry that
-only mentions the title is not a copy, even above a `---` line.
+HTML heading are also accepted, because the supplied text had a bold title. An
+anchor such as `{#rule}` after the title is ignored. Such a copy is never exact, so
+it is reported as obsolete. A sentence or list entry that only mentions the title,
+in bold or not, is not a copy, even above a `---` line.
 
 This took three attempts. `60c9827` looked for the title at the start of a line
 and accepted an older text under `  ## title`. `8643cab` used a wider expression
 that missed bold titles and took a list entry followed by `---` for a heading.
 Another expression was rejected: only a block reader knows which `---` underlines
-a heading.
+a heading. `760d503` then refused a correct project whose summary had the title in a
+bold list entry, and missed titles with an anchor. Bold text in a list is no longer
+read as a title. An older copy written entirely as a bold list entry is therefore
+missed. Refusing every project with such a summary was the worse error.
 
 ### Byte order mark and encoding
 
@@ -103,7 +107,13 @@ For a project, Claude Code files are `CLAUDE.md`, `.claude/CLAUDE.md` and
 `CLAUDE.local.md`. Recent versions can read `AGENTS.md` without `CLAUDE.md`, but
 this depends on the version and settings, so the project check still asks for the
 link. A rule reached only through a file outside the project is not proven, because
-such imports need an approval that PDD cannot see.
+such imports need an approval that PDD cannot see. Every file of the chain counts,
+not only the last one. `760d503` read all imports and then kept the files inside the
+project, so `CLAUDE.md` → outside file → `AGENTS.md` was accepted although nothing
+was loaded without the outside file. The project check now makes a second reading
+that never enters an outside file, and requires the rule there too. In that case
+`init` and `--install` add a direct `@AGENTS.md`. Refusing was rejected because each
+file is loaded once, so the added link creates no second copy.
 
 ### Reader for one file (revised)
 
@@ -162,6 +172,29 @@ create a duplicate when `CLAUDE.md` already had its own copy, or add a section t
 an unclosed block hid. Writing only the valid half was rejected because the project
 would then look adopted to one reader and not to the other.
 
+The complete result must also show the navigation section. `760d503` checked only
+the rule. When `AGENTS.md` had the exact rule followed by an unclosed `~~~` or
+`<!--`, the added section was hidden, the status stayed `regle_a_jour` and each run
+added another section. Such a project now receives no instruction, and `--plan`
+lists none. Closing the block automatically was rejected because PDD cannot know
+where the author wanted it to end. The status describes the rule only, so it can be
+`regle_a_jour` while the navigation section is missing.
+
+### Shared, edited and read-only files
+
+`init` used to append to the existing file, which also changed every other name
+linked to the same content. It now uses the same replacement as `--install`: a new
+file takes the project name, and the other names keep the old content. Appending
+was rejected because it edits files outside the project. Refusing hard links was
+rejected because the request concerns only the project file and nothing is lost.
+The two names no longer share later edits.
+
+Both commands compare the files with what they read just before replacing them. If
+one changed in the meantime, or is read-only, they write nothing and exit with 2.
+`init` also reports its refusals as one line and exit code 2 instead of a Python
+trace, for example when `CLAUDE.md` is a symbolic link. `--install` accepts a
+`CLAUDE.md` linked to `AGENTS.md`, because it then edits only `AGENTS.md`.
+
 ### Temporary files (revised)
 
 The first candidate used a predictable temporary name and removed that file even
@@ -182,8 +215,8 @@ the package is published on an index, prepare that page as a separate publicatio
 `pip` does not replace an installed package that has the same version. With 0.1.0,
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
-one is 0.2.1, because 0.2.0 names an earlier candidate. A later lot must use a
-higher number. The package version and the rule version are independent: the rule
+one is 0.2.2, because 0.2.0 and 0.2.1 name earlier candidates. A later lot must use
+a higher number. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
 ### Text outside the source
@@ -198,6 +231,19 @@ This repository now carries the rule in its own `AGENTS.md`, installed with the
 command. That tells contributors what to follow. It does not make older files
 compliant.
 
+### Comments in the code
+
+The Python files contain no comment and no docstring. The reasons they gave are kept
+here:
+
+- The inventory asks Git for tracked files as well as unignored ones, because a
+  tracked file can match an ignore rule added later.
+- The project receipt has its own location and stores byte hashes by relative path,
+  so its hashes stay usable when the checkout moves.
+- Generated pages use Open Knowledge Format front matter, a Markdown and YAML
+  convention that other tools can read. It is written as plain text to avoid a
+  dependency.
+
 ## Limits
 
 - The check does not detect a sentence that contradicts the rule, even in the same
@@ -205,8 +251,8 @@ compliant.
   that a session loaded the rule.
 - `CLAUDE.md` files above the project, user settings that exclude files, and
   `.claude/rules` are not read.
-- Comments in untouched source files remain. This repository is not declared
-  compliant with the rule it publishes.
+- This repository is not declared compliant with the rule it publishes. Texts of
+  older commands are still in the code.
 - Installation replaces each file atomically, but not the two files together. A
   second run completes an interrupted one.
 - The digest has not been verified on a second host by this work. GitHub Actions
@@ -216,5 +262,7 @@ compliant.
 
 `tests/test_rule_contract.py` covers bytes, digest, new project, upgrade, repeated
 runs, drift, links and invalid paths. `tests/test_instructions.py` covers active
-text, imports, conflicts, refusals without writes and temporary files. Results for
+text, imports, conflicts, refusals without writes and temporary files.
+`tests/test_init_integrity.py` covers repeated `init`, hidden navigation, shared
+files, simultaneous edits and chains that leave the project. Results for
 the exact commit and for installed packages are in the pull request.

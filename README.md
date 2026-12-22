@@ -107,9 +107,10 @@ lowercase hexadecimal. `--repo` reports a status as JSON without writing:
 Exit code 2 means the command could not run or refused to write. `--install` adds
 the rule after existing instructions or replaces an unchanged earlier version. It
 writes only if the complete result would be `regle_a_jour`, and never overwrites a
-section edited by hand. `pdd init` leaves existing PDD sections alone, writes no
-instruction when the result would conflict, and reports the status in its `rule`
-field.
+section edited by hand. `pdd init` leaves existing PDD sections alone and reports
+the status in its `rule` field. It writes no instruction when the result would
+conflict or when an unclosed code block or comment would hide the added text. Both
+commands exit with 2 and keep the files if one is read-only or changes meanwhile.
 
 To check one instruction file, such as a user profile, run:
 

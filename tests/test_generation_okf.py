@@ -11,10 +11,10 @@ def test_generated_pages_carry_okf_frontmatter(tmp_path):
     generate_docs(inventory, out, generated_at="2026-06-23")
     for name in ("INDEX.md", "sources.md", "architecture.md"):
         text = (out / name).read_text(encoding="utf-8")
-        assert text.startswith("---\n")                       # OKF frontmatter leads the file
+        assert text.startswith("---\n")
         head = text.split("---", 2)[1]
         assert "type:" in head and "title:" in head
-        assert "timestamp: 2026-06-23" in head                # injected date -> deterministic output
+        assert "timestamp: 2026-06-23" in head
 
 
 def test_index_links_to_sibling_concepts(tmp_path):
@@ -22,11 +22,11 @@ def test_index_links_to_sibling_concepts(tmp_path):
     out = tmp_path / "docs"
     generate_docs(inventory, out, generated_at="2026-06-23")
     index = (out / "INDEX.md").read_text(encoding="utf-8")
-    assert "(sources.md)" in index and "(architecture.md)" in index   # OKF cross-links
+    assert "(sources.md)" in index and "(architecture.md)" in index
 
 
 def test_okf_frontmatter_quotes_special_values():
     block = okf_frontmatter(doc_type="Concept", title='A: b "c"', timestamp="2026-06-23")
     assert block.startswith("---") and block.rstrip().endswith("---")
-    assert 'title: "A: b \\"c\\""' in block                   # colon + quotes escaped, YAML-safe
+    assert 'title: "A: b \\"c\\""' in block
     assert "type: Concept" in block and "timestamp: 2026-06-23" in block

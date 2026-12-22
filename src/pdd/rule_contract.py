@@ -14,9 +14,9 @@ from pdd.resources import message, resource_bytes, resource_json
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
 _NAVIGATION = re.compile(rb"(?m)^(?:" + b"|".join(map(re.escape, NAVIGATION_TITLES)) + rb")[ \t\r]*$")
-_TITLE_LINE = re.compile(rb"(?mi)^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*"
-                         rb"(<h[1-6]\b[^\n]*</h[1-6]>|(\*\*|__)[^\n]*\2)[ \t\r]*$")
-_DECORATION = re.compile(r"<[^>]*>|[#*_]+")
+_TITLE_LINE = re.compile(rb"(?mi)^(?:(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*(?P<html><h[1-6]\b[^\n]*</h[1-6]>)"
+                         rb"|[ \t>]*(?P<bold>(\*\*|__)[^\n]*\3(?:[ \t]*\{[^{}\n]*\})?))[ \t\r]*$")
+_DECORATION = re.compile(r"<[^>]*>|\{[^{}]*\}|[#*_]+")
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -58,7 +58,7 @@ def _name(title: bytes) -> str:
 
 def _rule_titles(content: bytes) -> list[int]:
     expected = _name(rule_bytes().split(b"\n", 1)[0])
-    found = [*headings(content), *((start, line[1]) for start, line in active_matches(_TITLE_LINE, content))]
+    found = [*headings(content), *((start, line["html"] or line["bold"]) for start, line in active_matches(_TITLE_LINE, content))]
     return sorted({start for start, title in found if _name(title) == expected})
 
 
@@ -92,20 +92,19 @@ def _agents(root: Path, contents: Mapping[Path, bytes] | None = None) -> dict[Pa
     return read_instructions([root / "AGENTS.md"], imports=False, contents=contents)
 
 
-def _claude(root: Path, contents: Mapping[Path, bytes] | None = None) -> dict[Path, bytes]:
-    return read_instructions([root / name for name in CLAUDE_FILES], imports=True, contents=contents)
+def _claude(root: Path, contents: Mapping[Path, bytes] | None = None, within: Path | None = None) -> dict[Path, bytes]:
+    return read_instructions([root / name for name in CLAUDE_FILES], imports=True, contents=contents, within=within)
 
 
 def project_status(root: Path, contents: Mapping[Path, bytes] | None = None) -> str:
     agents = rule_state(_agents(root, contents).values())
-    loaded = _claude(root, contents)
-    claude = rule_state(loaded.values())
+    claude = rule_state(_claude(root, contents).values())
     for conflict in ("regle_obsolete", "regle_dupliquee"):
         if conflict in (agents, claude):
             return conflict
     if agents == "regle_absente":
         return agents
-    inside = rule_state(text for path, text in loaded.items() if path.is_relative_to(root))
+    inside = rule_state(_claude(root, contents, within=root).values())
     return "regle_a_jour" if claude == inside == "regle_a_jour" else "regle_non_reliee"
 
 
@@ -135,10 +134,11 @@ def with_rule(content: bytes) -> bytes:
 def with_import(root: Path, contents: Mapping[Path, bytes]) -> bytes | None:
     agents, claude = real(root / "AGENTS.md"), real(root / "CLAUDE.md")
     loaded = _claude(root, contents)
-    if agents in loaded or _exact(loaded.values()):
+    others = (text for path, text in loaded.items() if path != agents)
+    if agents in _claude(root, contents, within=root) or _exact(others):
         return None
     updated = appended(loaded.get(claude, b""), CLAUDE_IMPORT)
-    return updated if agents in _claude(root, {**contents, claude: updated}) else None
+    return updated if agents in _claude(root, {**contents, claude: updated}, within=root) else None
 
 
 def _current(content: bytes, name: str) -> bytes:
@@ -169,12 +169,27 @@ def _replace(path: Path, content: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def stored(path: Path) -> bytes:
+    return path.read_bytes() if path.exists() else b""
+
+
+def write_instructions(before: Mapping[Path, bytes], after: Mapping[Path, bytes]) -> None:
+    changed = [path for path in after if after[path] != before[path]]
+    for path in changed:
+        if stored(path) != before[path]:
+            raise ValueError(message("error.rule.changed", name=path.name))
+        if path.exists() and not os.access(path, os.W_OK):
+            raise PermissionError(message("error.rule.read_only", name=path.name))
+    for path in changed:
+        _replace(path, after[path])
+
+
 def install_rule(repo: str | Path) -> dict[str, object]:
     root = _project(repo)
     names = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         names.setdefault(real(root / name), name)
-    before = {path: path.read_bytes() if path.exists() else b"" for path in names}
+    before = {path: stored(path) for path in names}
     after = {path: _current(before[path], name) for path, name in names.items()}
     agents = real(root / "AGENTS.md")
     after[agents] = with_rule(after[agents])
@@ -187,6 +202,5 @@ def install_rule(repo: str | Path) -> dict[str, object]:
     status = project_status(root, after)
     if status != "regle_a_jour":
         raise ValueError(message("error.rule.conflict", status=status))
-    for path in changed:
-        _replace(path, after[path])
+    write_instructions(before, after)
     return {**check_rule(root), "changed": [names[path] for path in changed]}
