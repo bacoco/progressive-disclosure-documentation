@@ -1,9 +1,12 @@
 import json
 import os
 import subprocess
+import time
+from types import SimpleNamespace
 
 import pytest
 
+from pdd.artifacts import manifest
 from pdd.cli import main
 from test_page_ownership import arguments
 
@@ -20,6 +23,16 @@ def output(root, command):
 
 def kept(root):
     return sorted((root / FOLDER).glob("*/**/*.former"))
+
+
+@pytest.fixture
+def later(monkeypatch):
+    moments = iter(range(int(time.time()), 2 ** 40, 7))
+    monkeypatch.setattr(manifest, "time", SimpleNamespace(time=lambda: next(moments)))
+
+
+def files(root):
+    return {path: path.read_bytes() for path in (root / ".pdd").rglob("*") if path.is_file()}
 
 
 @pytest.fixture
@@ -53,17 +66,58 @@ def test_a_late_write_to_a_generated_page_is_kept_and_reported(root, capsys, com
     assert main(call(root, command)) == 0
 
 
-def test_only_the_last_former_pages_stay_when_nothing_was_written_late(root):
+@pytest.mark.parametrize("command", ["map", "generate", "update", "convert"])
+def test_a_late_write_survives_later_runs_without_changes(root, capsys, later, command):
+    assert main(call(root, command)) == 0
+    opened = (output(root, command) / "INDEX.md").open("ab", buffering=0)
+    (root / "b.py").write_text("y = 1\n")
+    for _ in range(4):
+        assert main(call(root, command)) == 0
+    assert opened.write(b"Late note\n") == 10
+    opened.close()
+    former, = [path for path in kept(root) if path.read_bytes().endswith(b"Late note\n")]
+    again = call(root, command)
+    capsys.readouterr()
+    assert main(again) == 3
+    assert json.loads(capsys.readouterr().out)["to_recover"] == [former.relative_to(root).as_posix()]
+
+
+def test_a_late_write_survives_a_run_that_changes_only_the_manifest(root, later):
+    assert main(["map", "--repo", str(root)]) == 0
+    opened = (root / "docs/pdd/INDEX.md").open("ab", buffering=0)
+    (root / "b.py").write_text("y = 1\n")
+    assert main(["map", "--repo", str(root)]) == 0
+    receipt = root / ".pdd/manifest.json"
+    receipt.write_text(json.dumps(json.loads(receipt.read_text())))
+    reformatted = receipt.read_bytes()
+    pages = {path: path.read_bytes() for path in (root / "docs/pdd").rglob("*.md")}
+    assert main(["map", "--repo", str(root)]) == 0
+    assert {path: path.read_bytes() for path in (root / "docs/pdd").rglob("*.md")} == pages
+    assert receipt.read_bytes() != reformatted
+    assert opened.write(b"Late note\n") == 10
+    opened.close()
+    assert [path for path in kept(root) if path.read_bytes().endswith(b"Late note\n")]
+
+
+def test_a_run_without_changes_writes_nothing(root, later):
+    assert main(["map", "--repo", str(root)]) == 0
+    (root / "b.py").write_text("y = 1\n")
+    assert main(["map", "--repo", str(root)]) == 0
+    before = files(root)
+    for _ in range(3):
+        assert main(["map", "--repo", str(root)]) == 0
+    assert files(root) == before
+
+
+def test_former_pages_are_never_removed_by_pdd(root, later):
     for number in range(4):
         (root / "a.py").write_text(f"x = {number}\n")
         assert main(["map", "--repo", str(root)]) == 0
-    assert len(list((root / FOLDER).iterdir())) == 1
-    note = next((root / FOLDER).iterdir()) / "note.txt"
-    note.write_text("À garder\n")
-    for number in range(2):
-        (root / "b.py").write_text(f"y = {number}\n")
+    folders = sorted((root / FOLDER).iterdir())
+    assert len(folders) == 3
+    for _ in range(2):
         assert main(["map", "--repo", str(root)]) == 0
-    assert note.read_text() == "À garder\n" and len(list((root / FOLDER).iterdir())) == 2
+    assert sorted((root / FOLDER).iterdir()) == folders
 
 
 def test_former_pages_stay_out_of_git_and_of_the_map(root):

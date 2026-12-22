@@ -132,3 +132,30 @@ def test_without_the_former_date_pages_without_hashes_are_not_replaced(root, wri
     before = tree(root)
     assert main(arguments(root, "update")) == 2
     assert tree(root) == before
+
+
+@pytest.mark.parametrize("command", ["generate", "update", "convert"])
+@pytest.mark.parametrize("edited, code", [(None, 0), ("INDEX.md", 2)])
+def test_a_manifest_written_just_after_midnight_proves_only_its_own_date(root, command, edited, code):
+    assert main(arguments(root, command)) == 0
+    for name in PAGES:
+        dated(root / "docs" / name, "2025-01-02")
+    if edited:
+        dated(root / "docs" / edited, "2025-01-01")
+    forget_hashes(root, generated_at=int(datetime(2025, 1, 2, 0, 0, 20).timestamp()))
+    (root / "b.py").write_text("y = 1\n")
+    before = tree(root)
+    assert main(arguments(root, command)) == code
+    assert (tree(root) == before) == (code == 2)
+
+
+@pytest.mark.parametrize("command", ["generate", "update", "convert"])
+def test_pages_of_the_day_before_a_manifest_written_just_after_midnight_are_not_replaced(root, command):
+    assert main(arguments(root, command)) == 0
+    for name in PAGES:
+        dated(root / "docs" / name, "2025-01-01")
+    forget_hashes(root, generated_at=int(datetime(2025, 1, 2, 0, 0, 20).timestamp()))
+    (root / "b.py").write_text("y = 1\n")
+    before = tree(root)
+    assert main(arguments(root, command)) == 2
+    assert tree(root) == before
