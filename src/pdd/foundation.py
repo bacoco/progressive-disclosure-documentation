@@ -8,16 +8,10 @@ from pdd.generation.renderer import generate_docs
 from pdd.generation.navigation import tree_pages, verify_owned_pages
 from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
-
-FOUNDATION = """## Progressive disclosure (PDD)
-
-Every project uses a short map at each branch for its code, skills, tests and
-documentation. Describe the branch and its immediate children, then link to the
-details. Start at [the repository map](docs/pdd/tree/INDEX.md), follow only the
-relevant branches, and read the actual rules along the source path before editing.
-Keep rules at the nearest common source folder they govern. Generated maps are
-navigation, not authority. Update the map when structure or entry points change.
-"""
+from pdd.resources import resource_bytes
+from pdd.rule_contract import (
+    CLAUDE_IMPORT, NAVIGATION_TITLES, appended, check_rule, rule_bytes, rule_state,
+)
 
 
 def _project_root(repo: str | Path, required: tuple[str, ...]) -> Path:
@@ -37,18 +31,22 @@ def map_project(repo: str | Path) -> dict[str, object]:
 
 def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     root = _project_root(repo, ("AGENTS.md", "CLAUDE.md", "docs", "docs/pdd", ".pdd"))
-    files = (
-        (root / "AGENTS.md", (b"## Progressive disclosure (PDD)", b"## Socle PDD"), FOUNDATION),
-        (root / "CLAUDE.md", (b"@AGENTS.md",), "@AGENTS.md\n"),
-    )
     pending = []
-    for path, markers, rule in files:
-        existing = path.read_bytes() if path.exists() else b""
-        if not set(markers).intersection(existing.splitlines()):
-            gap = b"" if not existing or existing.endswith(b"\n\n") else b"\n" if existing.endswith(b"\n") else b"\n\n"
-            pending.append((path, gap + rule.encode()))
+    agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
+    existing = agents.read_bytes() if agents.exists() else b""
+    content = existing
+    if not set(NAVIGATION_TITLES).intersection(existing.splitlines()):
+        content = appended(content, resource_bytes("navigation.md"))
+    if rule_state(existing) == "regle_absente":
+        content = appended(content, rule_bytes())
+    if content != existing:
+        pending.append((agents, content[len(existing):]))
+    existing = claude.read_bytes() if claude.exists() else b""
+    if CLAUDE_IMPORT.strip() not in existing.splitlines():
+        pending.append((claude, appended(existing, CLAUDE_IMPORT)[len(existing):]))
     if plan:
-        return {"append": [path.name for path, _ in pending], "output": "docs/pdd", "writes": False}
+        return {"append": [path.name for path, _ in pending], "output": "docs/pdd", "writes": False,
+                "rule": check_rule(root)["status"]}
     out = root / "docs/pdd"
     navigation, _ = tree_pages(scan_repo(root), out, None)
     verify_owned_pages(out, root / ".pdd/manifest.json",
@@ -57,7 +55,7 @@ def initialize(repo: str | Path, *, plan: bool = False) -> dict[str, object]:
     for path, addition in pending:
         with path.open("ab") as target:
             target.write(addition)
-    return map_project(root)
+    return {**map_project(root), "rule": check_rule(root)["status"]}
 
 
 def check_project(repo: str | Path, *, inventory: Inventory | None = None) -> dict[str, object]:

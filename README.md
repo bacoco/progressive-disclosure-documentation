@@ -54,9 +54,9 @@ and direct child branches without changing the checkout. Use
 summarise the detailed differences reported by `pdd check`. Review the actual
 rules and entry points before deciding whether a branch needs its own guide.
 
-For a new project, `pdd init --repo . --plan` previews the initial rule and
-map without writes. `pdd init --repo .` adds the short rule to `AGENTS.md`,
-links it from `CLAUDE.md` and creates the map. Existing rule text is preserved.
+For a new project, `pdd init --repo . --plan` previews the initial rules and
+map without writes. `pdd init --repo .` adds the navigation section and the
+project rule to `AGENTS.md`, links them from `CLAUDE.md` and creates the map. Existing rule text is preserved.
 For an existing project whose rules should remain unchanged, use
 `pdd map --repo .`. Both commands put the entry point at
 `docs/pdd/tree/INDEX.md` and provenance in the root `.pdd/`.
@@ -79,6 +79,34 @@ required filesystem layout, private Home Repo, chatbot or Graphify installation.
 - `update`: regenerate only the PDD surfaces from current evidence.
 - `review`: produce coverage, grounding, and regression receipts.
 - `index`: build a local SQLite FTS index for consumers such as chat apps.
+
+## Project Rule
+
+PDD publishes one rule for agents that separates code, settings, operational
+resources and recorded decisions. The package contains the only source.
+
+```bash
+pdd rule
+pdd rule --sha256
+pdd rule --json
+pdd rule --repo .
+pdd rule --repo . --install
+```
+
+The first command prints the exact UTF-8 bytes and the second their SHA-256 in
+lowercase hexadecimal. `--repo` reports a status as JSON without writing:
+
+| Status | Meaning | Exit code |
+|---|---|---|
+| `regle_a_jour` | `AGENTS.md` contains the exact rule and `CLAUDE.md` loads it | 0 |
+| `regle_obsolete` | A PDD title is present, but the exact rule is missing or a copy differs | 1 |
+| `regle_absente` | No PDD section was found | 1 |
+| `regle_non_reliee` | The rule is present, but `CLAUDE.md` does not load it | 1 |
+
+Exit code 2 means the command could not run, for example on an invalid path.
+`--install` adds the rule after existing instructions or replaces an unchanged
+earlier version. It refuses to overwrite a section edited by hand. `pdd init`
+leaves existing PDD sections alone and reports the status in its `rule` field.
 
 ## Artifacts
 

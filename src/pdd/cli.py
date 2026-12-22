@@ -12,7 +12,9 @@ from pdd.generation.renderer import generate_docs
 from pdd.index.sqlite_fts import build_index
 from pdd.inventory.models import Inventory
 from pdd.inventory.scanner import scan_repo
+from pdd.resources import message
 from pdd.review import coverage_receipt, grounding_receipt, regression_receipt
+from pdd.rule_contract import check_rule, install_rule, rule_bytes, rule_contract
 
 
 def _write_json(path: str | Path, payload: dict[str, object]) -> None:
@@ -50,6 +52,28 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print(f"pdd audit: {error}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2))
+    return 0
+
+
+def cmd_rule(args: argparse.Namespace) -> int:
+    if (args.install and not args.repo) or (args.repo and args.sha256):
+        args.usage_error(message("error.rule.options"))
+    if args.repo:
+        try:
+            result = install_rule(args.repo) if args.install else check_rule(args.repo)
+        except (OSError, ValueError) as error:
+            print(f"pdd rule: {error}", file=sys.stderr)
+            return 2
+        print(json.dumps(result, indent=2))
+        return 0 if result["status"] == "regle_a_jour" else 1
+    if args.sha256:
+        print(rule_contract()["sha256"])
+    elif args.json:
+        print(json.dumps(rule_contract(), indent=2))
+    else:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(rule_bytes())
+        sys.stdout.buffer.flush()
     return 0
 
 
@@ -111,6 +135,13 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--repo", required=True)
     audit.add_argument("--branch", default=".", help="repository-relative directory")
     audit.set_defaults(func=cmd_audit)
+    rule = sub.add_parser("rule", help=message("help.rule"))
+    output = rule.add_mutually_exclusive_group()
+    output.add_argument("--sha256", action="store_true", help=message("help.rule.sha256"))
+    output.add_argument("--json", action="store_true", help=message("help.rule.json"))
+    rule.add_argument("--repo", help=message("help.rule.repo"))
+    rule.add_argument("--install", action="store_true", help=message("help.rule.install"))
+    rule.set_defaults(func=cmd_rule, usage_error=rule.error)
     map_cmd = sub.add_parser("map")
     map_cmd.add_argument("--repo", required=True)
     map_cmd.set_defaults(func=cmd_map)

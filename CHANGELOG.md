@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added `pdd rule` to print, identify, verify and install one project rule. A project
+  whose PDD title hides an older text is now reported as `regle_obsolete`.
+- `pdd init` adds this rule to projects without a PDD section and reports its status in
+  a new `rule` field. Existing PDD sections are left unchanged.
 - Generated documentation now carries Open Knowledge Format (OKF) YAML frontmatter
   (`type`, `title`, `description`, `resource`, `tags`, `timestamp`) and cross-links between pages.
   `generate_docs` accepts an optional `generated_at` date for deterministic output. No new
