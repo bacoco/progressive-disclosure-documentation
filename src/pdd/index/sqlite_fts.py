@@ -4,6 +4,8 @@ import sqlite3
 from collections.abc import Iterable
 from pathlib import Path
 
+from pdd.safe_write import detach
+
 
 def fill_index(conn: sqlite3.Connection, documents: Iterable[tuple[str, str]]) -> int:
     conn.executescript(
@@ -30,6 +32,7 @@ def build_index(docs_dir: str | Path, out_path: str | Path) -> dict[str, object]
     docs_root = Path(docs_dir)
     target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    detach(target)
     conn = sqlite3.connect(target)
     try:
         count = fill_index(conn, (

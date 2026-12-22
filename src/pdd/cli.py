@@ -16,12 +16,11 @@ from pdd.inventory.scanner import scan_repo
 from pdd.resources import message
 from pdd.review import coverage_receipt, grounding_receipt, regression_receipt
 from pdd.rule_contract import check_instructions, check_rule, install_rule, rule_bytes, rule_contract
+from pdd.safe_write import write_file
 
 
 def _write_json(path: str | Path, payload: dict[str, object]) -> None:
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    write_file(path, json.dumps(payload, indent=2).encode("utf-8"))
 
 
 def _read_inventory(path: str | Path) -> Inventory:

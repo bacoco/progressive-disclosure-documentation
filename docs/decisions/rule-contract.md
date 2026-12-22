@@ -52,7 +52,17 @@ matter. Emphasis and letter case are ignored. A whole line in bold and a one-lin
 HTML heading are also accepted, because the supplied text had a bold title. An
 anchor such as `{#rule}` after the title is ignored. Such a copy is never exact, so
 it is reported as obsolete. A sentence or list entry that only mentions the title,
-in bold or not, is not a copy, even above a `---` line.
+in bold or not, is not a copy, even above a `---` line. Punctuation and any words
+after the title do not hide it.
+
+A copy is also found by its body, whatever its title. If at least half of the
+sentences of the rule are active outside the exact copies, the file holds an altered
+copy. Letter case, line breaks and punctuation are ignored. Absence and drift are
+thus different answers: PDD adds the rule only where it is absent. `2ba3376` used
+the title alone, so a title ending with ` :` above the exact text counted as absence
+and a second text was added. Half was chosen so that quoting a sentence or a
+paragraph stays possible. Listing each new title variant was rejected because the
+list could never be complete.
 
 This took three attempts. `60c9827` looked for the title at the start of a line
 and accepted an older text under `  ## title`. `8643cab` used a wider expression
@@ -66,7 +76,10 @@ missed. Refusing every project with such a summary was the worse error.
 ### Byte order mark and encoding
 
 A UTF-8 byte order mark at the start of a file is skipped before titles, blocks and
-imports are read. `8643cab` missed the rule after such a mark, and installation
+imports are read. A carriage return alone ends a line, as in CommonMark. The reader
+treats it as a line feed without moving any offset, so titles, blocks, imports and
+copies share one definition of a line. `2ba3376` knew only the line feed and
+accepted two exact copies separated by a carriage return. `8643cab` missed the rule after such a mark, and installation
 added a second copy. The mark is never removed, and the bytes of the rule are still
 compared exactly. PDD adds nothing to a file that is not UTF-8, because the result
 would mix two encodings. Converting the file was rejected, since it belongs to its
@@ -180,26 +193,47 @@ lists none. Closing the block automatically was rejected because PDD cannot know
 where the author wanted it to end. The status describes the rule only, so it can be
 `regle_a_jour` while the navigation section is missing.
 
-### Shared, edited and read-only files
+### Writing without destroying other work
 
-`init` used to append to the existing file, which also changed every other name
-linked to the same content. It now uses the same replacement as `--install`: a new
-file takes the project name, and the other names keep the old content. Appending
-was rejected because it edits files outside the project. Refusing hard links was
-rejected because the request concerns only the project file and nothing is lost.
-The two names no longer share later edits.
+One invariant covers instructions, generated pages, receipts and the search index:
+PDD never destroys text that it has not read and accounted for. `safe_write.py`
+applies it to every file that PDD replaces or removes.
 
-Both commands compare the files with what they read just before replacing them. If
-one changed in the meantime, or is read-only, they write nothing and exit with 2.
-`init` also reports its refusals as one line and exit code 2 instead of a Python
-trace, for example when `CLAUDE.md` is a symbolic link. `--install` accepts a
-`CLAUDE.md` linked to `AGENTS.md`, because it then edits only `AGENTS.md`.
+1. The complete new text is written to a temporary file beside the target. Its name
+   is random and an existing file is never reused or removed.
+2. The target is compared with the content that was read.
+3. The two names are exchanged in one system call. The former file, whatever it
+   holds at that instant, is now under the temporary name.
+4. After 20 ms the former file is compared again. The delay lets a program that had
+   already opened it finish its write.
+5. If any file of the group differs, every exchange is undone and the command
+   reports the name. Otherwise the former files are removed.
 
-### Temporary files (revised)
+A temporary file is removed only when its content is known. In the rare case where
+someone edits the new text during step 5, that edit stays in a `.tmp` file named in
+the message. The edited file keeps its author's text in all other cases.
 
-The first candidate used a predictable temporary name and removed that file even
-when it had not created it. The name is now random and only a file created by the
-current call is removed.
+`2ba3376` compared both instruction files first and replaced them afterwards. An
+edit of the second file between the two operations was lost and the command
+reported success. It also protected instructions only: a file that shared content
+with `.pdd/inventory.json` through a hard link was overwritten.
+
+Other solutions were rejected:
+
+- Comparing again just before `os.replace`. An edit can still arrive in between, and
+  the replaced file is gone.
+- A lock file. Editors do not read it.
+- Appending in place. It changes every hard-linked name and cannot be undone.
+- Moving the old file aside first on every system. Readers would find no
+  instructions for a moment, and a killed process would leave none. It is used only
+  where macOS `renamex_np` or Linux `renameat2` is unavailable.
+
+Hard links are not refused: the project file is replaced and the other names keep
+the old content, so nothing is lost. The names no longer share later edits. PDD does
+not write through a symbolic link, including for `--out`, except under `/dev`.
+Read-only files are refused. `init` reports refusals as one line and exit code 2.
+`--install` accepts a `CLAUDE.md` linked to `AGENTS.md`, because it then edits only
+`AGENTS.md`.
 
 ### Repository documentation outside the package (revised)
 
@@ -215,7 +249,7 @@ the package is published on an index, prepare that page as a separate publicatio
 `pip` does not replace an installed package that has the same version. With 0.1.0,
 installing the first candidate changed nothing, so `pdd rule` stayed absent. Every
 candidate whose code differs from one already shared now has its own version. This
-one was 0.2.2, because 0.2.0 and 0.2.1 name earlier candidates. The decision journal,
+one was 0.2.3, because 0.2.0 to 0.2.2 name earlier candidates. The decision journal,
 which is built on it, uses 0.3.1. The package version and the rule version are independent: the rule
 stays 1.0.0 while its bytes do not change. This is not a release.
 
@@ -247,14 +281,18 @@ here:
 ## Limits
 
 - The check does not detect a sentence that contradicts the rule, even in the same
-  file, nor an older copy whose title was reworded or removed. It does not prove
+  file, nor an older version of the text when both its title and most of its sentences
+  differ. It does not prove
   that a session loaded the rule.
 - `CLAUDE.md` files above the project, user settings that exclude files, and
   `.claude/rules` are not read.
 - This repository is not declared compliant with the rule it publishes. Texts of
   older commands are still in the code.
-- Installation replaces each file atomically, but not the two files together. A
-  second run completes an interrupted one.
+- Each file is exchanged atomically, but not the group. If the process is killed, some
+  files can be new and the former ones can remain in hidden `.tmp` files. A second
+  run completes the work and leaves those files.
+- A program that opened a file before the exchange and writes more than 20 ms later
+  writes to the removed file.
 - The digest has not been verified on a second host by this work. GitHub Actions
   was disabled on this repository on 2026-12-22.
 
@@ -264,5 +302,7 @@ here:
 runs, drift, links and invalid paths. `tests/test_instructions.py` covers active
 text, imports, conflicts, refusals without writes and temporary files.
 `tests/test_init_integrity.py` covers repeated `init`, hidden navigation, shared
-files, simultaneous edits and chains that leave the project. Results for
+files and chains that leave the project. `tests/test_rule_copies.py` covers
+separators and altered copies, and `tests/test_safe_write.py` covers edits at each
+step, with and without the system exchange. Results for
 the exact commit and for installed packages are in the pull request.

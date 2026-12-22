@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pdd.safe_write import write_file
+
 
 def write_receipt(out_dir: str | Path, name: str, payload: dict[str, Any]) -> Path:
-    target = Path(out_dir)
-    target.mkdir(parents=True, exist_ok=True)
-    path = target / f"{name}.json"
-    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    path = Path(out_dir) / f"{name}.json"
+    write_file(path, json.dumps(payload, indent=2).encode("utf-8"))
     return path

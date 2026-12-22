@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pdd import rule_contract
+from pdd import rule_contract, safe_write
 from pdd.cli import main
 
 RULE = rule_contract.rule_bytes().decode("utf-8")
@@ -289,7 +289,7 @@ def test_a_rule_loaded_only_from_outside_the_project_is_not_proven(tmp_path, cap
 
 
 def test_an_existing_temporary_file_is_never_removed(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(rule_contract.uuid, "uuid4", lambda: SimpleNamespace(hex="occupe"))
+    monkeypatch.setattr(safe_write.uuid, "uuid4", lambda: SimpleNamespace(hex="occupe"))
     existing = tmp_path / ".AGENTS.md.occupe.tmp"
     existing.write_text("Travail d'une autre personne.\n")
     assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
