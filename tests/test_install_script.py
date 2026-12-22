@@ -14,6 +14,7 @@ RULE = "5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0"
 FIRST = "a" * 40
 SECOND = "b" * 40
 CLI = "def main():\n    print({0!r})\n    return 0\n"
+LAUNCHER = "#!{0}\nfrom pdd.cli import main\nraise SystemExit(main())\n"
 
 
 @pytest.fixture
@@ -38,7 +39,8 @@ def fake_create(python, dest, requirement):
     package.mkdir()
     (package / "__init__.py").write_text("", encoding="utf-8")
     (package / "cli.py").write_text(CLI.format(RULE), encoding="utf-8")
-    (dest / "bin" / "pdd").write_text("pdd", encoding="utf-8")
+    (dest / "bin" / "pdd").write_text(LAUNCHER.format(dest / "bin" / "python"), encoding="utf-8")
+    (dest / "bin" / "pdd").chmod(0o755)
     info = site / "pdd-0.3.4.dist-info"
     info.mkdir()
     origin = {"url": repository, "vcs_info": {"commit_id": commit, "vcs": "git"}}
@@ -152,3 +154,130 @@ def test_current_that_is_not_a_link_is_refused_before_writing(installer, capsys,
     code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
     assert (code, result["reason"]) == (1, "current_not_link")
     assert sorted(p.name for p in (tmp_path / "home").iterdir()) == ["current"]
+
+
+def test_changed_former_command_is_refused_before_any_link_moves(installer, capsys, tmp_path):
+    first_tool = tmp_path / "uv" / "tools" / "pdd"
+    second_tool = tmp_path / "pipx" / "venvs" / "pdd"
+    fake_create(sys.executable, first_tool, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    fake_create(sys.executable, second_tool, "pdd @ git+https://example.invalid/old.git@" + "d" * 40)
+    (tmp_path / "bin").mkdir()
+    os.symlink(first_tool / "bin" / "pdd", tmp_path / "bin" / "pdd")
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--restore-command")
+    (tmp_path / "bin" / "pdd").unlink()
+    os.symlink(second_tool / "bin" / "pdd", tmp_path / "bin" / "pdd")
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["status"], result["reason"]) == (1, "refused", "command_changed")
+    assert state(tmp_path) == before
+    assert os.readlink(tmp_path / "home" / "current") == FIRST[:8]
+
+
+def test_leftover_temporary_link_is_refused_without_moving_current(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    os.symlink("elsewhere", tmp_path / "home" / ".current.{0}".format(os.getpid()))
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["reason"]) == (1, "temporary_link_exists")
+    assert state(tmp_path) == before
+
+
+def test_command_link_failure_puts_current_back(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST, "--bin", str(tmp_path / "other-bin"))
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin").chmod(0o555)
+    try:
+        code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    finally:
+        (tmp_path / "bin").chmod(0o755)
+    assert (code, result["reason"]) == (1, "link_failed")
+    assert os.readlink(tmp_path / "home" / "current") == FIRST[:8]
+    assert list((tmp_path / "bin").iterdir()) == []
+
+
+def test_activation_refuses_a_command_that_cannot_run(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    (tmp_path / "home" / SECOND[:8] / "bin" / "pdd").chmod(0o644)
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["reason"]) == (1, "rule_differs")
+    assert state(tmp_path) == before
+    assert os.readlink(tmp_path / "home" / "current") == FIRST[:8]
+
+
+def test_restore_refuses_a_former_command_that_is_gone(installer, capsys, tmp_path):
+    former = tmp_path / "uv" / "tools" / "pdd"
+    fake_create(sys.executable, former, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    (tmp_path / "bin").mkdir()
+    os.symlink(os.path.relpath(former / "bin" / "pdd", tmp_path / "bin"), tmp_path / "bin" / "pdd")
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["command"]["state"]) == (0, "linked")
+    former.rename(tmp_path / "uv" / "tools" / "moved")
+    before = state(tmp_path / "bin")
+    code, result = run(installer, capsys, tmp_path, "--restore-command")
+    assert (code, result["reason"]) == (1, "previous_command_unusable")
+    assert state(tmp_path / "bin") == before
+
+
+def site_of(dest):
+    return next(dest.glob("lib/python*/site-packages"))
+
+
+def add_file(dest, relative, content):
+    site = site_of(dest)
+    path = site / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    record = site / "pdd-0.3.4.dist-info" / "RECORD"
+    record.write_text(record.read_text(encoding="utf-8") + record_line(site, path) + "\n", encoding="utf-8")
+
+
+def test_relative_home_and_bin_give_a_working_command(installer, capsys, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    code = installer.main(["--home", "home", "--bin", "bin", "--rule-sha256", RULE, "--commit", FIRST])
+    capsys.readouterr()
+    assert code == 0
+    assert os.path.isabs(os.readlink(tmp_path / "bin" / "pdd"))
+    done = subprocess.run([str(tmp_path / "bin" / "pdd")], capture_output=True, text=True, cwd=str(tmp_path.parent))
+    assert done.stdout.strip() == RULE
+
+
+def test_package_file_missing_from_record_is_refused(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    record = site_of(tmp_path / "home" / SECOND[:8]) / "pdd-0.3.4.dist-info" / "RECORD"
+    record.write_text("".join(line for line in record.read_text(encoding="utf-8").splitlines(True) if "cli.py" not in line), encoding="utf-8")
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["reason"]) == (1, "files_unrecorded")
+    assert state(tmp_path) == before
+
+
+def test_journal_that_does_not_store_a_decision_is_refused(installer, capsys, tmp_path):
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    run(installer, capsys, tmp_path, "--commit", SECOND)
+    run(installer, capsys, tmp_path, "--commit", FIRST)
+    add_file(tmp_path / "home" / SECOND[:8], "pdd/resources/decisions.json", "{}")
+    before = state(tmp_path)
+    code, result = run(installer, capsys, tmp_path, "--commit", SECOND)
+    assert (code, result["reason"]) == (1, "journal_failed")
+    assert state(tmp_path) == before
+
+
+def test_launcher_not_listed_by_pdd_is_left_alone(installer, capsys, tmp_path):
+    venv = tmp_path / "venv"
+    fake_create(sys.executable, venv, "pdd @ git+https://example.invalid/old.git@" + "c" * 40)
+    (venv / "tools").mkdir()
+    (venv / "tools" / "pdd").write_text(LAUNCHER.format(venv / "bin" / "python"), encoding="utf-8")
+    (venv / "tools" / "pdd").chmod(0o755)
+    (tmp_path / "bin").mkdir()
+    os.symlink(venv / "tools" / "pdd", tmp_path / "bin" / "pdd")
+    code, result = run(installer, capsys, tmp_path, "--commit", FIRST)
+    assert (code, result["command"]["state"]) == (3, "foreign")
+    assert os.readlink(tmp_path / "bin" / "pdd") == str(venv / "tools" / "pdd")

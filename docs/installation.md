@@ -29,23 +29,43 @@ python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f5
 | `--repository` | Git URL recorded as the origin | the GitHub repository |
 | `--restore-command` | Give the command back to the PDD it replaced | |
 
+Relative `--home` and `--bin` are made absolute first, so links work from any folder.
+
 ## What it does
 
-1. If the folder for the commit exists, it checks it: the origin and commit
-   recorded by pip, the SHA-256 of every installed file listed in `RECORD`, and
-   the rule digest. Anything different is refused and nothing changes.
+1. If the folder for the commit exists, it checks it, and anything different is
+   refused without change:
+   - the origin and commit recorded by pip;
+   - the SHA-256 of every installed file listed in `RECORD`;
+   - every file of the `pdd` and `pdd_mcp` packages and `bin/pdd` must be in
+     `RECORD`;
+   - `bin/pdd` must be executable, and running `bin/pdd rule --sha256` must print
+     the expected digest;
+   - when the version has a decision journal, `bin/pdd decision record` then
+     `get` must write and read back a decision in a temporary folder, which is then
+     discarded. `journal` in the result is `verified`, or `absent` for a version
+     without a journal.
 2. Otherwise it creates the environment, installs
    `pdd @ git+<repository>@<commit>`, and runs the same checks.
-3. It points `current` at that folder. Installing an older commit again is the
-   rollback.
-4. It handles `<bin>/pdd` as follows:
+3. It decides what to do with `<bin>/pdd` before moving any link, so that a
+   refusal leaves `current` and the command as they were.
+4. It points `current` at that folder. Installing an older commit again is the
+   rollback. If the command link then cannot be written, `current` is put back.
+5. It handles `<bin>/pdd` as follows:
    - when it is absent, the script creates it as a link to `current/bin/pdd`;
    - when it already points there, nothing changes;
-   - when it is a link into another PDD environment, such as a `uv tool`
-     installation, the script writes that link's target once to
-     `<home>/previous-pdd` and then points the link at `current`. The other
-     environment is not changed;
-   - any other file or link is left alone.
+   - when it is a link to a `pdd` launcher listed, with the same SHA-256, in the
+     `RECORD` of a PDD environment, such as a `uv tool` installation, the script
+     writes that link's target once to `<home>/previous-pdd` and then points the
+     link at `current`. The other environment is not changed and is never run for
+     this check;
+   - any other file or link is left alone, including a `pdd` that only sits next
+     to a PDD environment.
+
+`--restore-command` first checks that the recorded target still exists, is listed
+by its PDD environment and answers `--help`; otherwise it keeps the current
+command. It only moves the link: it uninstalls nothing, and on a machine where no
+PDD command existed before there is nothing to restore.
 
 Running the script again with the same commit changes nothing.
 
@@ -76,7 +96,12 @@ Refusal reasons:
 | `distribution_unreadable` | pip's record of the installation cannot be read. |
 | `origin_differs` | The recorded origin is not the requested repository and commit. |
 | `files_differ` | An installed file differs from pip's record. |
-| `rule_differs` | `pdd rule --sha256` does not print the expected digest. |
+| `files_unrecorded` | A package file or `bin/pdd` is missing from pip's record. |
+| `rule_differs` | `bin/pdd` cannot run, or `pdd rule --sha256` does not print the expected digest. |
+| `journal_failed` | The decision journal did not write and read back a decision. |
 | `command_changed` | `<bin>/pdd` now points somewhere other than the target recorded in `previous-pdd`. |
 | `command_not_ours` | `--restore-command` was asked while the command does not point at `current`. |
 | `no_previous_command` | `--restore-command` found no recorded target. |
+| `previous_command_unusable` | The recorded target is gone, is not a PDD launcher or does not answer `--help`. |
+| `temporary_link_exists` | A temporary link from an interrupted run is still there. It is kept for a person to remove. |
+| `link_failed` | The command link could not be written; `current` was put back. |
