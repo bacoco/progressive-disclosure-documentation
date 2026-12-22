@@ -77,6 +77,23 @@ def test_a_late_write_is_reported_until_its_file_is_handled(tmp_path, capsys, mo
     assert [run(capsys, again, tmp_path)[0] for again in COMMANDS] == [0, 0]
 
 
+@pytest.mark.parametrize("command", COMMANDS)
+def test_a_write_just_after_the_last_comparison_does_not_look_like_a_refusal(tmp_path, capsys, monkeypatch, system, command):
+    project(tmp_path, agents="Moi\n", claude="Local\n")
+    opened, exchange = (tmp_path / "CLAUDE.md").open("ab", buffering=0), safe_write._exchange_all
+
+    def write_after(before, staged, exposed):
+        exchange(before, staged, exposed)
+        if tmp_path / "CLAUDE.md" in exposed:
+            opened.write(b"Ajout\n")
+
+    monkeypatch.setattr(safe_write, "_exchange_all", write_after)
+    code, result = run(capsys, command, tmp_path)
+    opened.close()
+    assert (code, result["to_recover"]) == (3, names(tmp_path, [kept(tmp_path)["CLAUDE.md"]]))
+    assert b"@AGENTS.md" in instructions(tmp_path)["CLAUDE.md"]
+
+
 def test_a_failure_after_the_replacement_returns_the_result_and_its_own_code(tmp_path, capsys, monkeypatch):
     project(tmp_path, agents="Moi\n")
     monkeypatch.setattr(foundation, "map_project", lambda root: (_ for _ in ()).throw(ValueError("Carte refusée")))
@@ -151,6 +168,11 @@ def test_kept_files_never_leave_the_project_through_a_link(tmp_path, capsys, nam
     for command in COMMANDS:
         assert run(capsys, command, root)[0] == 2
     assert instructions(root) == {"AGENTS.md": b"Moi\n"} and not list(outside.iterdir())
+    elsewhere = outside / FOLDER.removeprefix(name).strip("/") / "autre"
+    elsewhere.mkdir(parents=True)
+    (elsewhere / "expected.json").write_text('{"AGENTS.md.former": []}')
+    (elsewhere / "AGENTS.md.former").write_text("Texte d'un autre projet\n")
+    assert run(capsys, ["rule"], root)[1]["to_recover"] == []
 
 
 @pytest.mark.parametrize("command", COMMANDS)
@@ -193,7 +215,7 @@ def test_nothing_is_replaced_when_the_former_file_cannot_be_kept(tmp_path, capsy
     (tmp_path / obstacle).parent.mkdir(exist_ok=True)
     (tmp_path / obstacle).write_text("Un fichier\n")
     code, error = run(capsys, command, tmp_path)
-    assert code == 2 and obstacle in error
+    assert code == 2 and obstacle in error and "Nothing was replaced" in error
     assert instructions(tmp_path) == {"AGENTS.md": b"Moi\n", "CLAUDE.md": b"Local\n"}
     assert (tmp_path / obstacle).read_text() == "Un fichier\n" and not list(tmp_path.glob(".*.tmp"))
 
@@ -226,8 +248,8 @@ def test_other_files_in_the_recovery_folder_are_not_reported(tmp_path, capsys):
     folder = kept(tmp_path)["AGENTS.md"].parent
     (folder / "note.txt").write_text("À garder\n")
     (tmp_path / FOLDER / "CLAUDE.md.0123456789abcdef").write_text("Ancienne version\n")
-    for text in ("", "[]", "{"):
-        other = tmp_path / FOLDER / f"autre{len(text)}{text[:1] == '{'}"
+    for number, text in enumerate(["", '["AGENTS.md.former"]', "{"]):
+        other = tmp_path / FOLDER / f"autre{number}"
         other.mkdir()
         (other / "expected.json").write_text(text)
         (other / "AGENTS.md.former").write_text("Texte\n")
