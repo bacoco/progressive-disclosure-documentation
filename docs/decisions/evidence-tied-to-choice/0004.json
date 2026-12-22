@@ -1,0 +1,78 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "evidence-tied-to-choice",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:30:47+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The title identifies an option only if it is unique. See distinct-option-titles.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "0a094944e03eeb254586639a706906c301f3d3ae06b16d24b1782fc464930a9f"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "b3827b580e10cba6800ed88f3ffbf8a38f58d7f0079c280b9a83ac1e72964fd5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      },
+      {
+        "path": "tests/test_decisions_history.py",
+        "sha256": "85f195e580b4a9e2e5bc2960d068b2b509b9ecb851d8b5713056ec34490ce316"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py tests/test_decisions_history.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "363273ff1967d676d3a829834b43a768741d2000449aa4e1cc59cd66fc2cf7e7"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "title": "Tie evidence and the observed result to the chosen option",
+    "problem": "After a change of the chosen option, evidence obtained for the former option still counted and the decision stayed valid.",
+    "options": [
+      {
+        "title": "Include the chosen title in the evidence fingerprint and leave out the former observation",
+        "chosen": true,
+        "reason": "The change is detected at read time, also in a file edited by hand, and the former text stays in the earlier version."
+      },
+      {
+        "title": "Refuse a new choice without new evidence",
+        "chosen": false,
+        "reason": "A decision is often recorded before its result can be checked."
+      },
+      {
+        "title": "Only document the limit",
+        "chosen": false,
+        "reason": "A reader would trust a result that describes another option."
+      }
+    ],
+    "before": "The fingerprint covered sources and tests only.",
+    "after_expected": "Another choice asks for review until evidence is supplied again.",
+    "after_observed": "An inverted choice was listed as stale through revise and in a file edited by hand. New evidence made the decision valid again.",
+    "consequences": "Evidence recorded by the first candidate has the former fingerprint and asks for review once. Renaming the chosen option also asks for new evidence. Other changed texts do not.",
+    "state": "accepted"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-digest-exact-bytes",
+  "version": 3,
+  "recorded_at": "2026-12-22T13:30:30+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/rule.md",
+        "sha256": "5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      },
+      {
+        "path": ".gitattributes",
+        "sha256": "4fbc24db7c3c6d9b1edf3d84ec16f919f017d11a19d17fcdb36128a2cb675cc5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "bfbeba8443e48a455f7c957ce74af15ee85dd0cf44f546621cb8b26d77dee94c"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Compute the digest over the exact stored bytes",
+    "problem": "Two tools must be able to prove that they hold the same rule.",
+    "options": [
+      {
+        "title": "Digest of the file as stored",
+        "chosen": true,
+        "reason": "A standard checksum tool gives the same value without PDD."
+      },
+      {
+        "title": "Digest of a normalised text",
+        "chosen": false,
+        "reason": "Every consumer would need the same normalisation."
+      }
+    ],
+    "before": "No version or digest existed.",
+    "after_expected": "The printed rule and the published digest agree on every system.",
+    "after_observed": "The digest of the printed output equals the published one for installed packages.",
+    "consequences": "A copy converted to Windows line endings, or without its last line feed, is obsolete and must be replaced by a person."
+  }
+}

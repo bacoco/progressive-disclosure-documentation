@@ -1,0 +1,61 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "wheel-without-readme",
+  "version": 2,
+  "recorded_at": "2026-12-22T13:30:37+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "91d0077650b9fcf3b3357236c876400d1a84af2419a8fe188496d3c4b9adc07d"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "05a2ad18c4ca1adf835554a69e98d08dc44317d2763a980d44fbccf6b1c82df3"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      }
+    ],
+    "state": "accepted",
+    "title": "Leave the repository README out of the package metadata",
+    "problem": "The wheel contained the whole README although no code reads it.",
+    "options": [
+      {
+        "title": "Keep a one-line summary",
+        "chosen": true,
+        "reason": "The package has no explanatory text and its use does not change."
+      },
+      {
+        "title": "Keep the README in the metadata",
+        "chosen": false,
+        "reason": "It delivers developer documentation with the product."
+      }
+    ],
+    "before": "The metadata contained the README.",
+    "after_expected": "Commands work without documentation files.",
+    "after_observed": "The installed package has no long description and its tests pass.",
+    "consequences": "A page for a package index must be prepared separately."
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "status-per-reader",
+  "version": 3,
+  "recorded_at": "2026-12-22T13:30:34+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "122ec99bbdc1cba8379416b38c53f4228b0e896cd21856845294050f0c0fa12d"
+      },
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "a9e38defafc254f3c3b444d6591a1d38523ca5cb47a72f843356599c10932406"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Assess AGENTS.md readers and Claude Code separately",
+    "problem": "The two groups load different files, so one global count is wrong.",
+    "options": [
+      {
+        "title": "One exact copy required for each reader",
+        "chosen": true,
+        "reason": "A copy in each file is valid when neither imports the other."
+      },
+      {
+        "title": "One copy in the whole project",
+        "chosen": false,
+        "reason": "It refuses a valid project and accepts one that Claude Code does not load."
+      },
+      {
+        "title": "Join the files before comparing",
+        "chosen": false,
+        "reason": "The separator can supply a missing last line feed."
+      }
+    ],
+    "before": "A title alone counted as the rule.",
+    "after_expected": "Each status names the first problem to solve, conflicts before absence.",
+    "after_observed": "Seven conflicting projects returned the expected status through the check, init and installation.",
+    "consequences": "The project check asks for a link in CLAUDE.md even with recent versions that can read AGENTS.md."
+  }
+}

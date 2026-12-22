@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-text-language",
+  "version": 3,
+  "recorded_at": "2026-12-22T13:30:29+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/rule.md",
+        "sha256": "5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0"
+      },
+      {
+        "path": "src/pdd/resources/rule.json",
+        "sha256": "3eeeebd06065cd705f9f555ce956fadb4d3b80c56b68817bed4f22dc2dfad61a"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "9724304d103a3db3d033b350c0b95f39263ae2a8b4dc3b2a3d8b0a46ad31d54e"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Publish the rule in its supplied French text",
+    "problem": "The rule needs one text that every project can compare.",
+    "options": [
+      {
+        "title": "Keep the supplied French text",
+        "chosen": true,
+        "reason": "One text gives one digest and one reading."
+      },
+      {
+        "title": "Add an English translation",
+        "chosen": false,
+        "reason": "Two versions give two digests and two possible readings."
+      }
+    ],
+    "before": "The rule existed only as text sent between people.",
+    "after_expected": "Every consumer receives the same text.",
+    "after_observed": "The package contains one rule file. Only its form changed: quotation markers were removed and the title became a level-two heading.",
+    "consequences": "Readers of this English repository find one French resource."
+  }
+}

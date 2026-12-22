@@ -1,0 +1,91 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "journal-one-file-per-version",
+  "version": 5,
+  "recorded_at": "2026-12-22T13:30:46+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The number of a lost version was available again. See versions-known-to-git.",
+  "content": {
+    "constraints": [
+      "Files are versioned in Git",
+      "No new dependency",
+      "Readers never see a partial file"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "a9e6ddb22007da7181a9912724aa4e9d124fd0f4fc4aed338aa7053420df6a06"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "b3827b580e10cba6800ed88f3ffbf8a38f58d7f0079c280b9a83ac1e72964fd5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "b3f22f3dd31403ae9296cfcdee4d2d11ff397a440bd1917d093d4335405ee742"
+      },
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      },
+      {
+        "path": "tests/test_decisions_history.py",
+        "sha256": "85f195e580b4a9e2e5bc2960d068b2b509b9ecb851d8b5713056ec34490ce316"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions.py tests/test_decisions_integrity.py tests/test_decisions_history.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "145711f08c51bdcf52457a04a4e89c604655aa054731f1c3edc4ffe2b229d996"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "state": "accepted",
+    "title": "Store each version of a decision in its own file",
+    "problem": "Several people and agents can revise the same decision at once. No version may be overwritten silently.",
+    "options": [
+      {
+        "title": "One immutable file per version, created exclusively",
+        "chosen": true,
+        "reason": "Creating version N+1 fails if it exists, so the file system selects one writer. History cannot be rewritten by the tool, and Git reports a conflict when two branches add the same version."
+      },
+      {
+        "title": "One JSON file per decision with a lock",
+        "chosen": false,
+        "reason": "It rewrites the whole history at each change. The standard library has no portable file lock, and a lock file can survive a crash."
+      },
+      {
+        "title": "One JSON Lines file for the project",
+        "chosen": false,
+        "reason": "Unrelated decisions on two branches would conflict at the end of the same file."
+      },
+      {
+        "title": "SQLite database",
+        "chosen": false,
+        "reason": "Changes cannot be reviewed or merged in Git."
+      }
+    ],
+    "before": "No decision storage existed.",
+    "after_expected": "One concurrent writer succeeds and every other writer gets an error without any write.",
+    "after_observed": "With eight threads released together, one write succeeded and seven were refused, for creation and for revision.",
+    "consequences": "Each version repeats the full content. Exclusive creation protects one version number while its file exists, and Git protects it afterwards. Relations between decisions need the lock described in replacement-lock. A killed process can leave a hidden temporary file, and PDD removes only the one it created."
+  }
+}

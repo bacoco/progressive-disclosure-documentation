@@ -1,0 +1,74 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "byte-order-mark-kept",
+  "version": 3,
+  "recorded_at": "2026-12-22T13:30:31+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "122ec99bbdc1cba8379416b38c53f4228b0e896cd21856845294050f0c0fa12d"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "81c6b8d099b7ab3cc6e5b3b546be958b698a1dc74681a90a787864310394ea66"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Skip a UTF-8 byte order mark when reading and never remove it",
+    "problem": "A byte order mark (BOM) hid the title on the first line, so a second copy was added.",
+    "options": [
+      {
+        "title": "Ignore the BOM for reading and keep it in the file",
+        "chosen": true,
+        "reason": "The rule is found and the file of the author is unchanged."
+      },
+      {
+        "title": "Remove the BOM",
+        "chosen": false,
+        "reason": "It edits a file without need and some editors rely on it."
+      },
+      {
+        "title": "Convert files with another encoding",
+        "chosen": false,
+        "reason": "The file belongs to its author. PDD adds nothing to a file that is not UTF-8."
+      }
+    ],
+    "before": "A marked file received a second copy.",
+    "after_expected": "A marked file gives the same status as the same file without the mark.",
+    "after_observed": "Marked files kept their bytes and one copy.",
+    "consequences": "Installation refuses a file in UTF-16 or another encoding."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-copy-found-by-text",
+  "version": 3,
+  "recorded_at": "2026-12-22T13:30:31+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      },
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_copies.py",
+        "sha256": "95407d57c1782caca74a9eeeec82a0c1bae148e34ed7ec3038af6d38cdef23a6"
+      },
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "122ec99bbdc1cba8379416b38c53f4228b0e896cd21856845294050f0c0fa12d"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_copies.py tests/test_instructions.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "eb40529d2c6030633ad1d81b6af315dc59ae26b8ecfe67acdcc19ec6a3861019"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "state": "accepted",
+    "title": "Recognise a copy of the rule by its title or by its sentences",
+    "problem": "Title variants hid copies of the rule. PDD then took drift for absence and added a second text.",
+    "options": [
+      {
+        "title": "Title at the start of a heading, or at least half of the sentences",
+        "chosen": true,
+        "reason": "It does not depend on how a person rewrites the title, and quoting a sentence stays possible."
+      },
+      {
+        "title": "Longer list of accepted title forms",
+        "chosen": false,
+        "reason": "Each review found another form. The list could never be complete."
+      },
+      {
+        "title": "Hidden markers around the section",
+        "chosen": false,
+        "reason": "They can stay in place while the text between them changes."
+      },
+      {
+        "title": "Any single sentence",
+        "chosen": false,
+        "reason": "A project that quotes the rule would be refused."
+      }
+    ],
+    "before": "An exact text under a title ending with a colon counted as absent.",
+    "after_expected": "The rule is added only where its text is absent.",
+    "after_observed": "Fourteen title forms, eleven separators and five edited texts were reported as drift or duplicates, and nothing was written.",
+    "consequences": "An older version is missed when both its title and most of its sentences differ. A project that keeps half of the sentences on purpose is reported as obsolete."
+  }
+}

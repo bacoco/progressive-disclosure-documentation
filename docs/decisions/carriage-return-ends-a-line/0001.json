@@ -1,0 +1,65 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "carriage-return-ends-a-line",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:30:32+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      },
+      {
+        "path": "src/pdd/markdown_code.py",
+        "sha256": "5667c27704064b44d872768481eb6f25fa271e558dcc5dc021b004b469af4ed5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_copies.py",
+        "sha256": "95407d57c1782caca74a9eeeec82a0c1bae148e34ed7ec3038af6d38cdef23a6"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_copies.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "7987f0e98d5566d789bc449496b3649b2f440090b1db0c2b4e539707717f330c"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Read a lone carriage return as the end of a line",
+    "problem": "The reader knew only the line feed. Two exact copies separated by a carriage return passed as one.",
+    "options": [
+      {
+        "title": "Replace it by a line feed in the text that is analysed",
+        "chosen": true,
+        "reason": "The length does not change, so every offset still points to the original bytes, and all readers share one definition."
+      },
+      {
+        "title": "Handle it in each expression",
+        "chosen": false,
+        "reason": "Titles, blocks, imports and copies could disagree again."
+      },
+      {
+        "title": "Convert the file",
+        "chosen": false,
+        "reason": "It rewrites the text of its author."
+      }
+    ],
+    "before": "Text, blocks and imports after a carriage return were read as one line.",
+    "after_expected": "Titles, blocks, imports and copies end lines as CommonMark does.",
+    "after_observed": "The three line endings gave the same results for blocks, imports and copies.",
+    "consequences": "Other separators, such as a form feed, do not end a line. A copy after them is still found by its sentences."
+  }
+}

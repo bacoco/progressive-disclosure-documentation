@@ -1,0 +1,75 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "environment-reference-alone",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:30:41+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/secret-patterns.json",
+        "sha256": "cdb9a6f99efbd214b14f465adcb5043d70ea741f7d8aee9e66e9bb0b716fc81d"
+      },
+      {
+        "path": "src/pdd/secret_guard.py",
+        "sha256": "48cc1895d12d668c921cecee2b391370245dd33cf35fb75196426cb2f35fdd01"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_history.py",
+        "sha256": "85f195e580b4a9e2e5bc2960d068b2b509b9ecb851d8b5713056ec34490ce316"
+      },
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "b3f22f3dd31403ae9296cfcdee4d2d11ff397a440bd1917d093d4335405ee742"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_history.py tests/test_decisions.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "b243f411171a15f0ee101736645ef518d1e01252e21ed589a59f701f47d6d007"
+      },
+      {
+        "command": "Random references with and without a fallback secret",
+        "result": "passed",
+        "summary": "60,000 with a secret were refused and masked, 60,000 without were accepted. This check is not part of the repository tests.",
+        "premises_sha256": "b243f411171a15f0ee101736645ef518d1e01252e21ed589a59f701f47d6d007"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Accept a reference to the environment only when it is the whole value",
+    "problem": "An exception for os.environ, process.env and similar forms also accepted a secret written as a fallback value.",
+    "options": [
+      {
+        "title": "Accept the reference only if nothing follows it in the statement",
+        "chosen": true,
+        "reason": "Ordinary configuration is recorded and every fallback is refused, whatever its operator."
+      },
+      {
+        "title": "List the known fallback operators",
+        "chosen": false,
+        "reason": "A forgotten operator would record a secret in Git."
+      },
+      {
+        "title": "Remove the exception",
+        "chosen": false,
+        "reason": "Ordinary configuration examples were refused before it."
+      }
+    ],
+    "before": "Four texts with a fictional fallback secret were recorded and shown.",
+    "after_expected": "A secret beside a reference is refused, and masked if a file already has it.",
+    "after_observed": "Nineteen forms were refused and masked. Twelve references alone were accepted. The same held for 60,000 random texts of each kind.",
+    "consequences": "A sentence that continues after a reference with an equals sign must be reworded."
+  }
+}

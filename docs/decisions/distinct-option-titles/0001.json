@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "distinct-option-titles",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:30:42+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_format.py",
+        "sha256": "6dc0bd4e8f7d845e966ed85b903f00237f41686cd5bf3e94834186fa32b9a85a"
+      },
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "0a094944e03eeb254586639a706906c301f3d3ae06b16d24b1782fc464930a9f"
+      },
+      {
+        "path": "src/pdd/decisions.py",
+        "sha256": "b3827b580e10cba6800ed88f3ffbf8a38f58d7f0079c280b9a83ac1e72964fd5"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_history.py",
+        "sha256": "85f195e580b4a9e2e5bc2960d068b2b509b9ecb851d8b5713056ec34490ce316"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_history.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "17903d3d6fb5e243e9609d6eb56e76a1a4718ee0364667a280d39991f6e52c6d"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Require a different title for each option",
+    "problem": "Evidence is tied to the title of the chosen option. With two equal titles, another choice kept the former evidence and stayed valid.",
+    "options": [
+      {
+        "title": "Refuse equal titles, and ask for review of stored decisions that have them",
+        "chosen": true,
+        "reason": "A reader can tell the options apart and the stored format does not change."
+      },
+      {
+        "title": "Add an identifier to each option",
+        "chosen": false,
+        "reason": "It changes the format and the arguments of every client."
+      },
+      {
+        "title": "Call such a stored history invalid",
+        "chosen": false,
+        "reason": "The decision could no longer be read or corrected."
+      }
+    ],
+    "before": "An inverted choice between two options named Limit stayed valid.",
+    "after_expected": "A title names one option.",
+    "after_observed": "Equal titles were refused for four spellings. A stored decision with equal titles stayed readable and asked for review.",
+    "consequences": "Titles that differ only by case, spaces or character width are refused."
+  }
+}

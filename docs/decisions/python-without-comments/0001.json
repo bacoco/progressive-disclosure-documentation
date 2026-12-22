@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "python-without-comments",
+  "version": 1,
+  "recorded_at": "2026-12-22T13:30:40+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": null,
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/generation/navigation.py",
+        "sha256": "18e2e3cb298acb89a2d0c6fce529f7213515d42ac1d2f6c1ab80817bc112f367"
+      },
+      {
+        "path": "src/pdd/generation/templates.py",
+        "sha256": "d68703e4f893cac0882316a44733246d6f09bd486ad3b81a4dca06f4607d1661"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_generation_okf.py",
+        "sha256": "05f8fcc21e8ea67640c74efc09282dbc9eeea3e133e004fc0e2b0f9463d7864d"
+      },
+      {
+        "path": "tests/test_navigation.py",
+        "sha256": "e467dd1d42b93d30baaeb5946fd0a0aa1038c41dae8d135117066fe85c7bc389"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_generation_okf.py tests/test_navigation.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "abcc8da9a29af44e3bd4dd01fd695263e08fddd6646ca79f7e900b0810078e02"
+      }
+    ],
+    "links": [],
+    "state": "accepted",
+    "title": "Keep reasons in decisions and not in Python files",
+    "problem": "Six comments and one docstring remained, two of them in the package.",
+    "options": [
+      {
+        "title": "Move the reasons to the decision records and remove the comments",
+        "chosen": true,
+        "reason": "The reasons stay available and versioned outside the product."
+      },
+      {
+        "title": "Remove them without a trace",
+        "chosen": false,
+        "reason": "The reasons for tracked files and portable hashes would be lost."
+      },
+      {
+        "title": "Leave files outside the first change alone",
+        "chosen": false,
+        "reason": "The package would still contain them."
+      }
+    ],
+    "before": "Two comments and one docstring were in the package.",
+    "after_expected": "No Python file has a comment or docstring and behaviour is unchanged.",
+    "after_observed": "A token check of all Python files found none. All tests pass.",
+    "consequences": "No automatic check prevents a new comment."
+  }
+}

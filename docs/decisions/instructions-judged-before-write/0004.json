@@ -1,0 +1,82 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "instructions-judged-before-write",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:30:44+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "The navigation section is now part of the complete result, and files are exchanged as described in exchange-files-before-removal.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/foundation.py",
+        "sha256": "e98de6e181362795f91c28e697ae4d6108f09f7e532b403993b4e449b9fe8b69"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "122ec99bbdc1cba8379416b38c53f4228b0e896cd21856845294050f0c0fa12d"
+      },
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      },
+      {
+        "path": "tests/test_init_integrity.py",
+        "sha256": "b54f7694d494862bb1e72b4808c19fde83fdf5017c87f4fcfc7c16ba419f9922"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py tests/test_rule_contract.py tests/test_init_integrity.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "f9082e414546f047bb27edecdff25e9217ea421d6f0932f5e3dfbfd59f2964ac"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "title": "Judge both complete instruction files before writing either",
+    "problem": "init and rule installation could add a second copy of the rule or text hidden by an unclosed block, then report it.",
+    "options": [
+      {
+        "title": "Compute both files and write only if the complete result is current",
+        "chosen": true,
+        "reason": "A refusal changes nothing, and both commands follow the same test."
+      },
+      {
+        "title": "Write the half that is valid",
+        "chosen": false,
+        "reason": "The project would look adopted to one reader and not to the other."
+      },
+      {
+        "title": "Repair duplicates automatically",
+        "chosen": false,
+        "reason": "PDD cannot know which copy a person wants to keep."
+      }
+    ],
+    "before": "Conflicts were checked before the additions, not after them.",
+    "after_expected": "Neither command creates a duplicate or hidden instruction.",
+    "after_observed": "Five conflicting projects kept their files unchanged. A project with an unclosed block after the rule kept its size after three runs of init.",
+    "consequences": "init may write no instruction and still create the map, so its rule field must be read. That field describes the rule only, not the navigation section. An older PDD section still receives only the missing link.",
+    "state": "accepted"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "rule-active-text-reader",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:30:45+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "A lone carriage return now ends a line and altered titles are covered by rule-copy-found-by-text.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/markdown_code.py",
+        "sha256": "5667c27704064b44d872768481eb6f25fa271e558dcc5dc021b004b469af4ed5"
+      },
+      {
+        "path": "src/pdd/instructions.py",
+        "sha256": "7a03866770ec9f88050b4a7b0c2df83993633872f301e92a4429271f646b35a3"
+      },
+      {
+        "path": "src/pdd/rule_contract.py",
+        "sha256": "5d0890f0270ca7ec9660866803c8ea6b9c8bf62980e38668c60823dd4430d681"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_instructions.py",
+        "sha256": "122ec99bbdc1cba8379416b38c53f4228b0e896cd21856845294050f0c0fa12d"
+      },
+      {
+        "path": "tests/test_rule_copies.py",
+        "sha256": "95407d57c1782caca74a9eeeec82a0c1bae148e34ed7ec3038af6d38cdef23a6"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_instructions.py tests/test_rule_copies.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "31073a081738de1ce9c481c662879c322ecb57a1d97d64bd9e4c2be97f4eae8b"
+      },
+      {
+        "command": "Comparison with markdown-it-py on random documents",
+        "result": "passed",
+        "summary": "Same headings in about 210,000 documents on commit 2ba3376. The reader then changed only for carriage returns. This check is not part of the repository tests.",
+        "premises_sha256": "31073a081738de1ce9c481c662879c322ecb57a1d97d64bd9e4c2be97f4eae8b"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/9"
+      }
+    ],
+    "title": "Read active instructions with one CommonMark block reader",
+    "problem": "An import or a copy of the project rule in code or a comment was accepted, and older copies under other forms of the title were missed.",
+    "options": [
+      {
+        "title": "One block reader for lists, quotations, fences, comments and headings",
+        "chosen": true,
+        "reason": "The rule check, installation, init and single-file check give the same answer, without a dependency."
+      },
+      {
+        "title": "Regular expressions",
+        "chosen": false,
+        "reason": "Random documents showed about 2% wrongly accepted imports, and titles were missed three times in review."
+      },
+      {
+        "title": "Markdown dependency",
+        "chosen": false,
+        "reason": "The package has no dependency and must run directly from its wheel."
+      }
+    ],
+    "before": "Only code between backticks was recognised.",
+    "after_expected": "Inactive text never counts and an older copy is found however its heading is written.",
+    "after_observed": "Headings matched an independent parser on about 307,000 random documents. On about 414,000 others, no import was accepted that the parser places in code or a comment.",
+    "consequences": "The reader is maintained here. Details are in docs/decisions/rule-contract.md.",
+    "state": "accepted"
+  }
+}

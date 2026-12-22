@@ -1,0 +1,82 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "unreadable-history-is-unknown",
+  "version": 4,
+  "recorded_at": "2026-12-22T13:30:48+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "A version known to Git and missing from the files now counts as unreadable.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/decision_views.py",
+        "sha256": "0a094944e03eeb254586639a706906c301f3d3ae06b16d24b1782fc464930a9f"
+      },
+      {
+        "path": "src/pdd/decision_store.py",
+        "sha256": "a9e6ddb22007da7181a9912724aa4e9d124fd0f4fc4aed338aa7053420df6a06"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_decisions_integrity.py",
+        "sha256": "6612362fae3b5ede9f5f53412400e749cea8bc0c7d8ff256f13d6a267f480850"
+      },
+      {
+        "path": "tests/test_decisions.py",
+        "sha256": "b3f22f3dd31403ae9296cfcdee4d2d11ff397a440bd1917d093d4335405ee742"
+      },
+      {
+        "path": "tests/test_decisions_history.py",
+        "sha256": "85f195e580b4a9e2e5bc2960d068b2b509b9ecb851d8b5713056ec34490ce316"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_decisions_integrity.py tests/test_decisions.py tests/test_decisions_history.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "67f1720c3d4c92efcfa7306d0cbb100908d797133c4f45c84902425b8a40648e"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/8"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/10"
+      }
+    ],
+    "title": "Call no decision valid while another history cannot be read",
+    "problem": "When the file of a replacement was damaged, the replaced decision became valid again without a warning.",
+    "options": [
+      {
+        "title": "Report unknown for otherwise valid decisions and name the unreadable one",
+        "chosen": true,
+        "reason": "An unreadable history could replace any decision, so validity cannot be shown."
+      },
+      {
+        "title": "Search the damaged file for the identifier",
+        "chosen": false,
+        "reason": "A truncated or forbidden file gives no answer, and the result would again look certain."
+      },
+      {
+        "title": "Refuse the whole operation",
+        "chosen": false,
+        "reason": "One damaged file would hide every other decision."
+      }
+    ],
+    "before": "Damaged histories were ignored when replacements were computed.",
+    "after_expected": "A replaced decision never returns to valid because its replacement cannot be read.",
+    "after_observed": "With a conflict marker, a forbidden file, a folder instead of a file, a forbidden folder and a missing version, the older decision was unknown and the damaged one was named.",
+    "consequences": "One damaged file changes the status of all otherwise valid decisions until it is repaired. Their content stays readable.",
+    "state": "accepted"
+  }
+}

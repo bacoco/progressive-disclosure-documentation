@@ -1,0 +1,69 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "texts-in-resources",
+  "version": 2,
+  "recorded_at": "2026-12-22T13:30:38+00:00",
+  "base_commit": "1587b046c83f6e4a4975f185bdde809fc6af9187",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.6"
+  },
+  "reason": "Trace the request.",
+  "content": {
+    "constraints": [],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "src/pdd/resources/navigation.md",
+        "sha256": "2d9a65f1c61a7cf1437371bf7610994352f3f02c04a20f4a6e7be765f83f7321"
+      },
+      {
+        "path": "src/pdd/resources/messages.json",
+        "sha256": "61fe932040ae28e1495ca74159ae0643e74b320175fa7281ad1b56c85b6639ad"
+      },
+      {
+        "path": "src/pdd/resources/__init__.py",
+        "sha256": "2e32b6bbc6aacd9226514bc320d418bee40dca84d8fcc94f4f183558b40b5dc7"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_rule_contract.py",
+        "sha256": "9c6292e6c86b13acfcced6182b3641b14afc248f85869ab1e5c089f8b5bccedf"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_rule_contract.py",
+        "result": "passed",
+        "summary": "All tests passed on macOS with Python 3.11.",
+        "premises_sha256": "24825251f84e2963abe2fdf1a9f9acd44b72500f979858ad22d638f35f374663"
+      }
+    ],
+    "links": [
+      {
+        "relation": "issue",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/issues/7"
+      }
+    ],
+    "state": "accepted",
+    "title": "Keep installed texts and messages in resource files",
+    "problem": "The navigation section and new messages would otherwise be literals in the code.",
+    "options": [
+      {
+        "title": "Resource files read by their consumer",
+        "chosen": true,
+        "reason": "Text can change without editing code, and the bytes can be compared."
+      },
+      {
+        "title": "Literals in Python",
+        "chosen": false,
+        "reason": "The published rule forbids external text in code."
+      }
+    ],
+    "before": "The navigation section was a Python literal.",
+    "after_expected": "The installed text is unchanged.",
+    "after_observed": "The navigation section has the same bytes as before.",
+    "consequences": "Texts of older commands stay in the code until a separate migration."
+  }
+}
