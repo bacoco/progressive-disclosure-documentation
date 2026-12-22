@@ -1,0 +1,132 @@
+{
+  "schema": "pdd.decision.v1",
+  "id": "install-published-commit",
+  "version": 12,
+  "recorded_at": "2026-12-22T20:50:58+00:00",
+  "base_commit": "890185379e6ef8f5881c04b6b543ee9939fa2976",
+  "author": {
+    "kind": "ai",
+    "name": "Claude Opus 5.5"
+  },
+  "reason": "CodeRabbit's review of e4f03833 (https://github.com/bacoco/progressive-disclosure-documentation/pull/14#pullrequestreview-6468159989) raised three defects that the code confirms: venv created the environment at the lexical path of an --home written through a linked folder and '..', a direct_url.json that was not an object raised an unhandled AttributeError, and a recreated command link was reported as unchanged. The owner asked for a bounded fix of these three only; the installer at 89018537 fixes them and the guide now downloads it from that commit.",
+  "content": {
+    "constraints": [
+      "Install from a commit published on GitHub, never from a working copy",
+      "A second run of the same valid commit changes nothing",
+      "Refuse a divergent environment without changing it",
+      "A refusal moves no link",
+      "The launcher that the command will run is run and must work before any link moves",
+      "The decision journal must write and read back a decision when the version has one",
+      "Replace no executable or link of another program; take over only a launcher that a PDD RECORD lists with the same SHA-256, and keep its target",
+      "Restore only to a former target that still exists, is listed by PDD and answers --help",
+      "Remove nothing",
+      "Run on macOS and Linux with the Python standard library",
+      "The rule and the journal that are checked come from the environment being installed, whatever the caller's environment variables",
+      "A link is judged by the file the system opens through its exact path; no path is simplified before it is accessed"
+    ],
+    "supersedes": [],
+    "sources": [
+      {
+        "path": "scripts/pdd_install.py",
+        "sha256": "1ca038d499059639883dfe5f62b201e0319a06167ba806636ae0727f9345b353"
+      },
+      {
+        "path": "docs/installation.md",
+        "sha256": "e444815987aa6566577b3242a13e4e186310dfb732f20e0688eb8f28b3a0fa52"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_install_script.py",
+        "sha256": "c353baa87091f6157a0dde391ec3cdf0ffdc4265fd9ef08a8e73945a0afeef66"
+      }
+    ],
+    "evidence": [
+      {
+        "command": "python -m pytest tests/test_install_script.py",
+        "result": "passed",
+        "summary": "27 passed with Python 3.13.5 on macOS. The four new cases (home through alias and '..', direct_url.json [] and null vcs_info, recreated command) fail with the script of e4f03833 and pass at 89018537.",
+        "premises_sha256": "01c8973256237f0077f276ffb2e1180e389a32c6690c07632937999d902278b9"
+      },
+      {
+        "command": "python -m pytest",
+        "result": "passed",
+        "summary": "663 passed at 89018537.",
+        "premises_sha256": "01c8973256237f0077f276ffb2e1180e389a32c6690c07632937999d902278b9"
+      },
+      {
+        "command": "Guide block of docs/installation.md as written, with a new HOME, the real HOME, without --python, the alias/../home case with real pip, then env -i HOME=$HOME zsh -lc 'command -v pdd; pdd rule --sha256'",
+        "result": "passed",
+        "summary": "installed verified; unchanged verified; python_too_old; installed then unchanged under physical/home; the separate session found the linked command printing the expected digest.",
+        "premises_sha256": "01c8973256237f0077f276ffb2e1180e389a32c6690c07632937999d902278b9"
+      },
+      {
+        "command": "Linux run",
+        "result": "not_run",
+        "summary": "No Linux run by the author for 89018537.",
+        "premises_sha256": "01c8973256237f0077f276ffb2e1180e389a32c6690c07632937999d902278b9"
+      }
+    ],
+    "links": [
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7965986464"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966069205"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966309927"
+      },
+      {
+        "relation": "pull_request",
+        "target": "https://github.com/bacoco/progressive-disclosure-documentation/pull/14#issuecomment-7966572130"
+      }
+    ],
+    "state": "accepted",
+    "title": "Install each published commit with scripts/pdd_install.py in its own checked environment",
+    "problem": "Projects need a pdd command that serves the rule and the decision journal. On the pilot machine, ~/.local/bin/pdd was PDD 0.1.0 installed as a uv tool from the adopter-pdd skill wheel, without rule or decision, and it came first on PATH.",
+    "options": [
+      {
+        "title": "Versioned script: one checked environment per commit, a current link and a command link",
+        "chosen": true,
+        "reason": "The script is fetched at a commit that contains it and is tested. An existing folder is checked against pip's origin, every RECORD hash, the coverage of the pdd and pdd_mcp packages and bin/pdd by RECORD, a run of bin/pdd rule --sha256 and, when present, a decision written and read back in a temporary folder. A valid folder is reused unchanged and a divergent one is refused before any link moves. Update and rollback move current, and current is put back if the command link cannot be written. The command link is created, kept, taken over from a launcher listed by another PDD's RECORD with its target written to previous-pdd, or left alone; --restore-command gives it back only to a target that still works. Its runs of PDD drop the caller's PYTHON* variables and user site packages so that only the checked environment answers, a launcher is attributed or restored only through the exact path the link uses, opened by the system without simplifying '..', and matched by device and inode to the file listed in RECORD, and the command is checked again just before any link moves. The script is 285 lines, above the usual 200, so that it stays one file to download."
+      },
+      {
+        "title": "Commands to copy from the documentation",
+        "chosen": false,
+        "reason": "They cannot be tested in the repository, refused a second run of the same commit, and each consumer would keep its own copy."
+      },
+      {
+        "title": "uv tool install --force of the pdd package",
+        "chosen": false,
+        "reason": "It replaces the existing uv environment instead of keeping it, needs uv on every machine, and does not check the rule digest before the command changes."
+      },
+      {
+        "title": "pip install --user",
+        "chosen": false,
+        "reason": "It mixes PDD with the user's packages and keeps a single version, so there is no rollback without reinstalling."
+      },
+      {
+        "title": "Put the environment's bin folder first on PATH",
+        "chosen": false,
+        "reason": "That folder also contains python and pip, which would shadow the user's interpreters, and programs that do not read shell profiles would still run the old command."
+      },
+      {
+        "title": "Editable installation from a working copy",
+        "chosen": false,
+        "reason": "The command would follow local, possibly unpublished changes instead of a commit others can check."
+      }
+    ],
+    "before": "At e4f03833: --home alias/../home with alias linking to physical/child made venv create home beside alias while the system opened physical/home; direct_url.json containing [] or a null vcs_info raised AttributeError and printed a traceback; deleting <bin>/pdd and installing the current commit again recreated the link with status unchanged.",
+    "after_expected": "The environment is created under the home the system opens and a second run reports unchanged; mistyped origins give distribution_unreadable with nothing moved; a recreated link gives activated.",
+    "after_observed": "On 2026-12-22 on the pilot machine with real pip and the installer of 89018537: --home <tmp>/alias/../home gave installed then unchanged, the environment was under physical/home, and an independent shell with PATH limited to the command folder printed 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0. The guide block run as written gave installed with journal verified on a new HOME (downloaded script SHA-256 1ca038d499059639883dfe5f62b201e0319a06167ba806636ae0727f9345b353, like 89018537:scripts/pdd_install.py), unchanged on the real home and python_too_old without --python; a separate env -i login session on the real home found ~/.local/bin/pdd printing the same digest.",
+    "consequences": "Programs that call pdd by name receive the published version when ~/.local/bin is on their PATH. The adopter-pdd skill is not affected because it runs its own wheel. Each installation needs the expected rule digest of its commit and runs PDD several times, including one decision written in a temporary folder that is then discarded. A folder left by a failed installation is refused until a person removes it, and folders of former versions stay until a person removes them. --restore-command uninstalls nothing."
+  }
+}

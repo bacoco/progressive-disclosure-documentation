@@ -13,7 +13,7 @@ the Python 3.11 or later used for PDD. On macOS, `python3` from Apple is 3.9, so
 another one such as `python3.13`. Without it, the result is `python_too_old`.
 
 ```sh
-INSTALLER=c2e4d95481b1218d8ae192923ae5b0e69bd2c6ae
+INSTALLER=890185379e6ef8f5881c04b6b543ee9939fa2976
 COMMIT=c0315e82f8253e47af927d84b4ce79be60c8f5d2
 curl -fsSLo pdd_install.py "https://raw.githubusercontent.com/bacoco/progressive-disclosure-documentation/$INSTALLER/scripts/pdd_install.py"
 python3 pdd_install.py --commit "$COMMIT" --rule-sha256 5b8b5a7af37745dab26302f56baa6543b06fb2270fd0b5bf305d6fe44f3164d0 --python python3.13
