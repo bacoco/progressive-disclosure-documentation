@@ -35,6 +35,7 @@ INACTIVE = {
     "tildes": "~~~\n{}\n~~~\n",
     "longer": "````\n```\n{}\n```\n````\n",
     "other fence inside": "~~~\n```\n~~~~x\n{}\n~~~\n",
+    "indented fence inside": "```\n    ```\n{}\n```\n",
     "unclosed": "~~~\n{}\n",
     "listed": "- exemple\n\n  ```\n  {}\n  ```\n",
     "list marker": "- ```\n  {}\n  ```\n",
@@ -153,6 +154,37 @@ def test_conflicts_are_reported_and_no_instruction_is_written(tmp_path, capsys, 
     else:
         assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
         assert tree(tmp_path) == before
+
+
+HEADINGS = {
+    "closing marks": "{0} ##\n",
+    "indented": "  {0}\n",
+    "other level": "#{0}\n",
+    "wide space": "##   {1}\n",
+    "underlined": "{1}\n---\n",
+    "quoted": "> {0}\n",
+    "listed": "- {0}\n",
+}
+
+
+@pytest.mark.parametrize("form", HEADINGS)
+@pytest.mark.parametrize("name", ["agents", "claude"])
+def test_an_older_copy_is_found_however_its_heading_is_written(tmp_path, capsys, form, name):
+    older = HEADINGS[form].format(TITLE, TITLE.removeprefix("## ")) + "\nAncien texte.\n"
+    contents = {"agents": RULE, "claude": "@AGENTS.md\n"}
+    project(tmp_path, **{**contents, name: contents[name] + "\n" + older})
+    before = tree(tmp_path)
+    assert run(capsys, "--repo", tmp_path)[1]["status"] == "regle_obsolete"
+    code, result = run(capsys, "--file", tmp_path / "CLAUDE.md", "--imports")
+    assert (code, result["status"]) == (1, "regle_obsolete")
+    assert run(capsys, "--repo", tmp_path, "--install")[0] == 2
+    assert tree(tmp_path) == before
+
+
+def test_mentioning_the_title_is_not_a_copy(tmp_path, capsys):
+    name = TITLE.removeprefix("## ")
+    project(tmp_path, agents=RULE, claude=f"@AGENTS.md\n\nVoir {name}.\n\n- {name}\n\n```\n{TITLE} ##\n```\n")
+    assert run(capsys, "--repo", tmp_path)[1]["status"] == "regle_a_jour"
 
 
 def test_init_keeps_one_rule_per_reader_when_each_file_has_its_own_copy(tmp_path, capsys):

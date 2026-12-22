@@ -14,6 +14,8 @@ from pdd.resources import message, resource_bytes, resource_json
 
 NAVIGATION_TITLES = (b"## Progressive disclosure (PDD)", b"## Socle PDD")
 CLAUDE_IMPORT = b"@AGENTS.md\n"
+_NAVIGATION = rb"(?m)^(?:" + b"|".join(map(re.escape, NAVIGATION_TITLES)) + rb")[ \t\r]*$"
+_CONTAINERS = rb"(?m)^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])*"
 CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 
 
@@ -41,14 +43,15 @@ def appended(existing: bytes, block: bytes) -> bytes:
     return existing + (b"\n" if existing.endswith(b"\n") else b"\n\n") + block
 
 
-def _titles(content: bytes, titles: Iterable[bytes]) -> list[int]:
+def _active(pattern: bytes, content: bytes) -> list[int]:
     spans = inactive_spans(content)
-    pattern = rb"(?m)^(?:" + b"|".join(map(re.escape, titles)) + rb")[ \t\r]*$"
     return [found.start() for found in re.finditer(pattern, content) if is_active(spans, found.start())]
 
 
 def _rule_titles(content: bytes) -> list[int]:
-    return _titles(content, [rule_bytes().split(b"\n", 1)[0]])
+    title = re.escape(rule_bytes().split(b"\n", 1)[0].lstrip(b"# "))
+    return _active(_CONTAINERS + rb"(?:#{1,6}[ \t]+" + title + rb"(?:[ \t]+#+)?|"
+                   + title + rb"[ \t\r]*\n[ \t>]*(?:=+|-+))[ \t\r]*$", content)
 
 
 def _copies(content: bytes) -> tuple[int, int]:
@@ -67,7 +70,7 @@ def rule_state(contents: Iterable[bytes]) -> str:
         return "regle_obsolete"
     if exact := _exact(contents):
         return "regle_a_jour" if exact == 1 else "regle_dupliquee"
-    return "regle_obsolete" if any(_titles(content, NAVIGATION_TITLES) for content in contents) else "regle_absente"
+    return "regle_obsolete" if any(_active(_NAVIGATION, content) for content in contents) else "regle_absente"
 
 
 def _project(repo: str | Path) -> Path:
