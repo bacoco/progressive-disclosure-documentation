@@ -46,6 +46,13 @@ line feed. HTML markers around the section were rejected: they can stay in place
 while the content drifts. A version number in the text was rejected for the same
 reason.
 
+A copy is found by its heading, however Markdown writes it: indentation, another
+level, closing `#` marks, an underlined heading, or a list or quotation around it.
+The second candidate, `60c9827`, looked only for the title at the start of a line
+and accepted an older text under `  ## title` or `## title ##`. Such a copy is
+never exact, so it is reported as obsolete. A sentence or list entry that only
+mentions the title is not a copy.
+
 ### Active text (revised)
 
 The first candidate recognised only code between backticks. An import or the whole
